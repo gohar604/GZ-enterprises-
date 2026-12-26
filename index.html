@@ -1,0 +1,2725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GZ Enterprises — Fleet & Trip Accounting Manager</title>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-dark: #093256;
+      --accent: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+
+    /* Firebase Login Overlay */
+    #firebaseLoginOverlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #093256, #0f4c81);
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 400px;
+      border-radius: 14px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+      text-align: center;
+    }
+    .login-card h2 { color: var(--primary-dark); font-size: 1.35rem; margin-bottom: 6px; }
+    .login-card p { font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
+    .login-card .form-group { text-align: left; margin-bottom: 14px; }
+    .login-error {
+      display: none;
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+    .user-status-pill {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.35);
+      color: #fff;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    /* Read-Only Mode for Partner Account */
+    body.gz-readonly button[type="submit"],
+    body.gz-readonly .btn-edit-trip,
+    body.gz-readonly .btn-del-trip,
+    body.gz-readonly .btn-edit-client,
+    body.gz-readonly .btn-del-client,
+    body.gz-readonly .btn-del-gp,
+    body.gz-readonly .btn-del-exp,
+    body.gz-readonly .btn-del-tpr,
+    body.gz-readonly .btn-del-vf,
+    body.gz-readonly .btn-del-ep,
+    body.gz-readonly .btn-del-pp,
+    body.gz-readonly #btnClearData,
+    body.gz-readonly #btnClearKhanOpening,
+    body.gz-readonly #btnCreditGoharReceipt,
+    body.gz-readonly #btnAddFuelRow,
+    body.gz-readonly #btnAddGpFuelRow,
+    body.gz-readonly .btn-remove-fuel,
+    body.gz-readonly #restoreFileInput,
+    body.gz-readonly #logoFileInput,
+    body.gz-readonly #vehiclePhotoInput,
+    body.gz-readonly .owner-only-label {
+      display: none !important;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+
+    .brand-wrap { display: flex; align-items: center; gap: 16px; }
+    .header-logo-box {
+      background: transparent;
+      border-radius: 50%;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 104px;
+      height: 104px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .header-logo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 50%;
+      display: block;
+    }
+
+    header h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.3px; }
+    header p { font-size: 0.82rem; opacity: 0.9; }
+    .header-map-link { color: #bae6fd; font-size: 0.82rem; text-decoration: underline; font-weight: 600; display: inline-block; margin-top: 3px; }
+
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    nav {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+
+    nav button {
+      background: none;
+      border: none;
+      padding: 12px 15px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    nav button:hover { color: var(--primary); }
+    nav button.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .container { max-width: 1280px; margin: 20px auto; padding: 0 18px; }
+
+    .filter-bar {
+      background: var(--card);
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+
+    .stat-card {
+      background: var(--card);
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+    }
+
+    .stat-card.profit { border-left-color: var(--accent); }
+    .stat-card.expense { border-left-color: var(--danger); }
+    .stat-card .label { font-size: 0.78rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .stat-card .val { font-size: 1.4rem; font-weight: 800; margin-top: 4px; }
+
+    .card {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .card h2 { font-size: 1.05rem; margin-bottom: 14px; color: var(--primary-dark); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+
+    .fuel-box {
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 14px;
+    }
+
+    .fuel-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 10px;
+      margin-bottom: 8px;
+      align-items: end;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+      text-decoration: none;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--accent); color: #fff; }
+    .btn-whatsapp { background: #16a34a; color: #fff; }
+    .btn-whatsapp:hover { background: #15803d; }
+    .btn-warning { background: var(--warning); color: #fff; padding: 5px 9px; font-size: 0.78rem; }
+    .btn-danger { background: var(--danger); color: #fff; padding: 5px 9px; font-size: 0.78rem; }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-excel { background: #15803d; color: #fff; padding: 5px 9px; font-size: 0.78rem; }
+    .btn-print { background: #0f4c81; color: #fff; padding: 6px 11px; font-size: 0.82rem; }
+    .btn-print:hover { background: #093256; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; font-weight: 700; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .exceed-banner {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-left: 5px solid var(--danger);
+      color: #991b1b;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+    }
+
+    .edit-banner {
+      display: none;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-left: 5px solid var(--warning);
+      color: #92400e;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ledger-split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .ledger-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ledger-header-row h2 { margin-bottom: 0; border-bottom: none; padding-bottom: 0; }
+    .ledger-footer td { font-weight: 800; background: #f8fafc; }
+    .action-stack { display: flex; flex-direction: column; gap: 5px; }
+
+    #rideCompleteModal, #preRideModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 9998;
+      overflow-y: auto;
+      padding: 24px 14px;
+    }
+    #rideCompleteModal.open, #preRideModal.open { display: flex; align-items: center; justify-content: center; }
+    .modal-card {
+      width: 100%;
+      max-width: 640px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.32);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+    .pre-ride-photo-preview {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      background: #f8fafc;
+      text-align: center;
+    }
+    .pre-ride-photo-preview img {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 6px;
+      object-fit: contain;
+    }
+
+    #printStatementView {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      z-index: 9999;
+      overflow-y: auto;
+      padding: 24px 14px;
+    }
+    #printStatementView.open { display: block; }
+    .print-sheet {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 28px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+    }
+    .print-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-bottom: 18px; }
+    .print-doc-header {
+      border-bottom: 2px solid #0f4c81;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .print-top-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .print-logo-left {
+      flex-shrink: 0;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .print-logo-left img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 50%;
+      display: block;
+    }
+    .print-center-brand {
+      flex: 1;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+    .print-center-title {
+      text-align: center;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 6px;
+    }
+    .print-sub-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: #475569;
+    }
+    .print-meta { text-align: right; font-size: 0.85rem; color: #475569; }
+    .print-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin-bottom: 16px; font-size: 0.9rem; }
+    .print-table th, .print-table td { padding: 8px 10px; border: 1px solid #cbd5e1; }
+    .print-total-row td { font-weight: 800; background: #f8fafc; }
+
+    @media (max-width: 640px) {
+      .fuel-row { grid-template-columns: 1fr 1fr; }
+      .ledger-split-grid { grid-template-columns: 1fr; }
+      .print-grid-2 { grid-template-columns: 1fr; }
+      .print-top-row { flex-direction: column; align-items: center; }
+    }
+
+    @media print {
+      body > header, body > nav, body > .container, #rideCompleteModal, #preRideModal, #firebaseLoginOverlay, .print-toolbar { display: none !important; }
+      #printStatementView, #printStatementView.open {
+        display: block !important;
+        position: static !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      .print-sheet { box-shadow: none !important; border-radius: 0 !important; max-width: 100% !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- FIREBASE LOGIN SCREEN -->
+<div id="firebaseLoginOverlay">
+  <div class="login-card">
+    <h2>GZ Enterprises</h2>
+    <p>Sign in with your authorized email to access Fleet &amp; Trip Accounting (Owner: Full Access | Partner: Read-Only).</p>
+    <div id="loginErrorMsg" class="login-error"></div>
+    <form id="firebaseLoginForm">
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="loginEmail" placeholder="Gohar@gzenterprises.com" required />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="Enter your password" required />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:10px; font-size:0.95rem;">Sign In</button>
+    </form>
+  </div>
+</div>
+
+<header>
+  <div class="brand-wrap">
+    <div class="header-logo-box" id="headerLogoPreview"></div>
+    <div>
+      <h1>GZ Enterprises — Fleet &amp; Trip Manager</h1>
+      <p>Sarai Kharboza Bus Stop, Main GT Road, Tarnol, Islamabad &bull; +92 313/345 9349604 &bull; Rent-a-Car Accounting, Fuel Vendors &amp; Partner Profit Sharing (33.34% / 66.66%)</p>
+      <a class="header-map-link" href="https://www.google.com/maps/search/?api=1&query=GZ+Enterprises+Sarai+Kharboza+Main+GT+Road+Tarnol+Islamabad" target="_blank" rel="noopener noreferrer">Open Google Maps Location</a>
+    </div>
+  </div>
+  <div class="header-actions">
+    <span class="user-status-pill" id="userStatusPill">Checking login...</span>
+    <button type="button" class="btn btn-danger" id="btnFirebaseLogout" style="padding:7px 12px;">Logout</button>
+    <label class="btn btn-outline owner-only-label" style="margin:0;">
+      Set Logo <input type="file" id="logoFileInput" accept="image/*" hidden />
+    </label>
+    <label class="btn btn-outline owner-only-label" style="margin:0;">
+      Set Vehicle Photo <input type="file" id="vehiclePhotoInput" accept="image/*" hidden />
+    </label>
+    <button type="button" class="btn btn-outline" id="btnDownloadBackup">Download JSON Backup</button>
+    <label class="btn btn-outline owner-only-label" style="margin:0;">
+      Restore Backup <input type="file" id="restoreFileInput" accept=".json" hidden />
+    </label>
+  </div>
+</header>
+
+<nav id="mainNav">
+  <button type="button" class="active" data-tab="dashboard">Dashboard</button>
+  <button type="button" data-tab="trips">Add / Edit Trip</button>
+  <button type="button" data-tab="clients">Clients</button>
+  <button type="button" data-tab="guestPersonal">Guest &amp; Personal</button>
+  <button type="button" data-tab="expenses">Expenses</button>
+  <button type="button" data-tab="thirdParty">Third Party</button>
+  <button type="button" data-tab="vendorFuel">Vendor Fuel</button>
+  <button type="button" data-tab="emergencyProfit">Emergency Profit</button>
+  <button type="button" data-tab="ledger">Ledger</button>
+  <button type="button" data-tab="partners">Partners</button>
+</nav>
+<div class="container">
+  <div class="filter-bar">
+    <strong>Filter Period:</strong>
+    <input type="month" id="filterMonth" />
+    <button type="button" class="btn btn-outline" id="btnAllTime">Show All Time</button>
+    <div style="margin-left:auto; display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+      <button type="button" class="btn btn-print" id="btnPrintAllTrips">PDF / Print (All Trips)</button>
+      <button type="button" class="btn btn-primary" id="btnExportCsv">Export CSV (All Trips)</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <section id="dashboard" class="tab-content active">
+    <div id="dashboardExceedBanner" class="exceed-banner"></div>
+    <div class="grid-4">
+      <div class="stat-card"><div class="label">Total Agreed Revenue</div><div class="val" id="statRevenue">Rs 0</div></div>
+      <div class="stat-card expense"><div class="label">Total Fleet Expenses</div><div class="val" id="statExpenses">Rs 0</div></div>
+      <div class="stat-card profit"><div class="label">Net Fleet Profit</div><div class="val" id="statProfit">Rs 0</div></div>
+      <div class="stat-card"><div class="label">Total pump, Chaudhary Ayub (Credit)</div><div class="val" id="statChaudhary">Rs 0</div></div>
+      <div class="stat-card"><div class="label">Total pump, Shaheen / Rohri (Credit)</div><div class="val" id="statShaheen">Rs 0</div></div>
+      <div class="stat-card"><div class="label">Cash Fuel, Toll, Food, Wash &amp; Misc</div><div class="val" id="statCashExp">Rs 0</div></div>
+      <div class="stat-card"><div class="label">Maintenance &amp; Fixed Costs</div><div class="val" id="statMaint">Rs 0</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Vehicle Performance Summary</h2>
+      <div class="table-wrap">
+        <table id="vehicleSummaryTable">
+          <thead>
+            <tr>
+              <th>Vehicle</th><th>Trips</th><th>Total KM</th><th>Revenue</th><th>Total Expenses</th><th>Net Profit</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ledger-split-grid">
+      <div class="card">
+        <div class="ledger-header-row">
+          <h2>Khan ENT Account — Ledger</h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-print" id="btnPrintKhanEnt">Print / PDF</button>
+            <button type="button" class="btn btn-excel" id="btnExcelKhanEnt">Export Excel</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="khanEntLedgerTable">
+            <thead><tr><th>Date (DD-MM-YYYY)</th><th>Description</th><th>Credit (Rs)</th><th>Debit (Rs)</th></tr></thead>
+            <tbody></tbody>
+            <tfoot>
+              <tr class="ledger-footer"><td colspan="2">Total</td><td id="khanEntTotalCredit" style="color:var(--accent);">Rs 0</td><td id="khanEntTotalDebit" style="color:var(--danger);">Rs 0</td></tr>
+              <tr class="ledger-footer"><td colspan="2">Net Balance (Credit &minus; Debit)</td><td colspan="2" id="khanEntNetBalance" style="color:var(--primary);">Rs 0</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ledger-header-row">
+          <h2>Gohar Ali Khan Account — Ledger</h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-print" id="btnPrintGohar">Print / PDF</button>
+            <button type="button" class="btn btn-excel" id="btnExcelGohar">Export Excel</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="goharLedgerTable">
+            <thead><tr><th>Date (DD-MM-YYYY)</th><th>Description</th><th>Credit (Rs)</th><th>Debit (Rs)</th></tr></thead>
+            <tbody></tbody>
+            <tfoot>
+              <tr class="ledger-footer"><td colspan="2">Total</td><td id="goharTotalCredit" style="color:var(--accent);">Rs 0</td><td id="goharTotalDebit" style="color:var(--danger);">Rs 0</td></tr>
+              <tr class="ledger-footer"><td colspan="2">Net Balance (Credit &minus; Debit)</td><td colspan="2" id="goharNetBalance" style="color:var(--primary);">Rs 0</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADD / EDIT TRIP TAB -->
+  <section id="trips" class="tab-content">
+    <div class="card">
+      <div id="editTripBanner" class="edit-banner">
+        <span id="editTripBannerText">Editing Trip Record</span>
+        <button type="button" class="btn btn-outline" id="btnCancelEditTrip" style="padding:5px 10px; font-size:0.82rem;">Cancel Edit</button>
+      </div>
+      <h2 id="tripFormTitle">Record New Rental Trip</h2>
+      <form id="tripForm">
+        <input type="hidden" id="tEditId" value="" />
+        <div class="form-grid">
+          <div class="form-group"><label>Trip Date</label><input type="date" id="tDate" required /></div>
+          <div class="form-group"><label>Duty Start Time</label><input type="time" id="tDutyStartTime" /></div>
+          <div class="form-group"><label>Vehicle</label><select id="tVehicle" required><option value="Yaris (BGY-604)">Yaris (BGY-604)</option></select></div>
+          <div class="form-group"><label>Client / Corporate Name</label><input type="text" id="tClient" list="savedClientsDatalist" placeholder="Type or select saved client" required /><datalist id="savedClientsDatalist"></datalist></div>
+          <div class="form-group"><label>Client Cell No.</label><input type="text" id="tClientCell" placeholder="923001234567" /></div>
+          <div class="form-group"><label>Authority</label><select id="tAuthority" required><option value="Zahid">Zahid</option><option value="Gohar">Gohar</option></select></div>
+          <div class="form-group"><label>Route / Destination</label><input type="text" id="tRoute" placeholder="e.g., Islamabad to Daharki" required /></div>
+          <div class="form-group"><label>Driver Name</label><input type="text" id="tDriver" placeholder="Driver Name" /></div>
+          <div class="form-group"><label>Driver Cell No.</label><input type="text" id="tDriverCell" placeholder="923001234567" /></div>
+          <div class="form-group"><label>With Reference Of</label><input type="text" id="tReferenceOf" placeholder="e.g., Zahid Mahmood / Office Ref" /></div>
+          <div class="form-group"><label>Start Odometer (KM)</label><input type="number" id="tOdoStart" placeholder="0" /></div>
+          <div class="form-group"><label>End Odometer (KM)</label><input type="number" id="tOdoEnd" placeholder="0" /></div>
+          <div class="form-group"><label>Total Distance (KM)</label><input type="number" id="tKm" value="0" /></div>
+          <div class="form-group"><label>Agreed Trip Rent (Rs)</label><input type="number" id="tRent" required placeholder="0" /></div>
+          <div class="form-group"><label>Advance Received (Rs)</label><input type="number" id="tAdvance" value="0" /></div>
+          <div class="form-group"><label>Paid / Managed By</label><select id="tPartner"><option value="Gohar Ali Khan">Gohar Ali Khan</option><option value="Zahid Mahmood">Zahid Mahmood</option><option value="Company Account">Company Account</option></select></div>
+        </div>
+
+        <div class="fuel-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong>Fuel Stops (Credit Vendors &amp; Cash Pumps)</strong>
+            <button type="button" class="btn btn-outline" id="btnAddFuelRow">+ Add Fuel Stop</button>
+          </div>
+          <div id="fuelStopsContainer"></div>
+        </div>
+
+        <div class="form-grid" style="margin-top:14px;">
+          <div class="form-group"><label>Toll / M-Tag Expense (Rs)</label><input type="number" id="tToll" value="0" /></div>
+          <div class="form-group"><label>Driver Food &amp; Allowance (Rs)</label><input type="number" id="tFood" value="0" /></div>
+          <div class="form-group"><label>Car Wash Expense (Rs)</label><input type="number" id="tCarWash" value="0" /></div>
+          <div class="form-group"><label>Misc Expense (Rs)</label><input type="number" id="tMisc" value="0" /></div>
+          <div class="form-group"><label>Voucher / Notes</label><input type="text" id="tNotes" placeholder="Voucher # or remarks" /></div>
+        </div>
+
+        <div style="margin-top:14px; display:flex; flex-wrap:wrap; gap:16px; align-items:center;">
+          <label style="display:inline-flex; align-items:center; gap:8px; font-size:0.88rem; font-weight:600; cursor:pointer;">
+            <input type="checkbox" id="tPromptAfterSave" checked />
+            Show optional Ride Complete SMS &amp; Travelling Voucher pop-up after saving
+          </label>
+        </div>
+
+        <div id="tripExceedPreview" class="exceed-banner" style="margin-top:14px;"></div>
+        <div style="margin-top:18px; display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="submit" class="btn btn-primary" id="btnSaveTrip">Save Trip Record</button>
+          <button type="button" class="btn btn-whatsapp" id="btnOpenPreRideInfo">Pre-Ride Info (SMS / WhatsApp)</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- CLIENTS DIRECTORY TAB -->
+  <section id="clients" class="tab-content">
+    <div class="card">
+      <h2 id="clientFormTitle">Add / Save Client Directory Entry</h2>
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">Save frequent client names and cell numbers here. When adding a trip, selecting or typing a saved client automatically fills their Cell No.</p>
+      <form id="clientDirectoryForm">
+        <input type="hidden" id="cEditId" value="" />
+        <div class="form-grid">
+          <div class="form-group"><label>Client / Corporate Name</label><input type="text" id="cName" placeholder="e.g., OGDCL / PPL / Private Client" required /></div>
+          <div class="form-group"><label>Client Cell No.</label><input type="text" id="cCell" placeholder="923001234567" required /></div>
+          <div class="form-group"><label>Company / Notes (Optional)</label><input type="text" id="cNotes" placeholder="Designation, office, or remarks" /></div>
+        </div>
+        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="submit" class="btn btn-primary" id="btnSaveClient">Save Client</button>
+          <button type="button" class="btn btn-outline" id="btnCancelEditClient">Reset / Cancel</button>
+        </div>
+      </form>
+    </div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:8px;">
+        <h2 style="border-bottom:none; margin-bottom:0; padding-bottom:0;">Saved Clients Directory</h2>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <input type="text" id="clientSearchInput" placeholder="Search name or cell..." style="padding:7px 10px; font-size:0.86rem;" />
+          <span id="clientCountBadge" style="font-size:0.82rem; font-weight:700; color:var(--primary); background:#e0f2fe; padding:5px 10px; border-radius:6px;">0 saved clients</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="clientDirectoryTable">
+          <thead><tr><th>Client / Corporate Name</th><th>Client Cell No.</th><th>Notes</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- GUEST & PERSONAL TAB -->
+  <section id="guestPersonal" class="tab-content">
+    <div class="card">
+      <h2>Record Guest &amp; Personal Usage</h2>
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">Log non-rental personal or guest trips (no rent or advance). Fuel and road expenses are deducted from fleet net profit and recorded in the selected account ledger.</p>
+      <form id="guestPersonalForm">
+        <div class="form-grid">
+          <div class="form-group"><label>Date</label><input type="date" id="gpDate" required /></div>
+          <div class="form-group"><label>Vehicle</label><select id="gpVehicle" required><option value="Yaris (BGY-604)">Yaris (BGY-604)</option></select></div>
+          <div class="form-group"><label>Guest / Personal Purpose</label><input type="text" id="gpGuestName" placeholder="e.g., Guest Pickup / Family Visit" required /></div>
+          <div class="form-group"><label>Authority</label><select id="gpAuthority" required><option value="Zahid">Zahid</option><option value="Gohar">Gohar</option></select></div>
+          <div class="form-group"><label>Route / Destination</label><input type="text" id="gpRoute" placeholder="e.g., Islamabad Local / Airport" required /></div>
+          <div class="form-group"><label>Driver Name</label><input type="text" id="gpDriver" placeholder="Driver Name" /></div>
+          <div class="form-group"><label>Start Odometer (KM)</label><input type="number" id="gpOdoStart" placeholder="0" /></div>
+          <div class="form-group"><label>End Odometer (KM)</label><input type="number" id="gpOdoEnd" placeholder="0" /></div>
+          <div class="form-group"><label>Total Distance (KM)</label><input type="number" id="gpKm" value="0" /></div>
+          <div class="form-group"><label>Paid / Managed By</label><select id="gpPartner"><option value="Gohar Ali Khan">Gohar Ali Khan</option><option value="Zahid Mahmood">Zahid Mahmood</option><option value="Company Account">Company Account</option></select></div>
+        </div>
+        <div class="fuel-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong>Fuel Stops (Credit Vendors &amp; Cash Pumps)</strong>
+            <button type="button" class="btn btn-outline" id="btnAddGpFuelRow">+ Add Fuel Stop</button>
+          </div>
+          <div id="gpFuelStopsContainer"></div>
+        </div>
+        <div class="form-grid" style="margin-top:14px;">
+          <div class="form-group"><label>Toll / M-Tag Expense (Rs)</label><input type="number" id="gpToll" value="0" /></div>
+          <div class="form-group"><label>Food &amp; Refreshment (Rs)</label><input type="number" id="gpFood" value="0" /></div>
+          <div class="form-group"><label>Car Wash Expense (Rs)</label><input type="number" id="gpCarWash" value="0" /></div>
+          <div class="form-group"><label>Misc Expense (Rs)</label><input type="number" id="gpMisc" value="0" /></div>
+          <div class="form-group"><label>Notes / Remarks</label><input type="text" id="gpNotes" placeholder="Optional details" /></div>
+        </div>
+        <div style="margin-top:18px;"><button type="submit" class="btn btn-primary">Save Guest &amp; Personal Entry</button></div>
+      </form>
+    </div>
+
+    <div class="grid-4">
+      <div class="stat-card expense"><div class="label">Total Guest &amp; Personal — Authority: Zahid</div><div class="val" id="gpTotalZahid">Rs 0</div><small style="color:var(--muted)" id="gpCountZahid">0 entries</small></div>
+      <div class="stat-card expense"><div class="label">Total Guest &amp; Personal — Authority: Gohar</div><div class="val" id="gpTotalGohar">Rs 0</div><small style="color:var(--muted)" id="gpCountGohar">0 entries</small></div>
+      <div class="stat-card"><div class="label">Combined Guest &amp; Personal Total</div><div class="val" id="gpTotalAll">Rs 0</div><small style="color:var(--muted)" id="gpCountAll">0 entries</small></div>
+    </div>
+
+    <div class="card">
+      <div class="ledger-header-row">
+        <h2>Guest &amp; Personal Usage Log</h2>
+        <button type="button" class="btn btn-print" id="btnPrintAllGuestPersonal">PDF / Print (All Guest &amp; Personal)</button>
+      </div>
+      <div class="table-wrap">
+        <table id="guestPersonalTable">
+          <thead><tr><th>Date (DD-MM-YYYY)</th><th>Vehicle &amp; Route</th><th>Guest / Purpose &amp; Authority</th><th>Managed By</th><th>Expense Breakdown</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+          <tfoot>
+            <tr class="ledger-footer"><td colspan="4">Total Guest &amp; Personal — Authority: Zahid</td><td colspan="2" id="gpFootZahid" style="color:var(--danger);">Rs 0</td></tr>
+            <tr class="ledger-footer"><td colspan="4">Total Guest &amp; Personal — Authority: Gohar</td><td colspan="2" id="gpFootGohar" style="color:var(--danger);">Rs 0</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAINTENANCE & EXPENSES TAB -->
+  <section id="expenses" class="tab-content">
+    <div class="card">
+      <h2>Log Fleet Maintenance, Oil Change, Tyres, Insurance &amp; Office Expenses</h2>
+      <form id="expenseForm">
+        <div class="form-grid">
+          <div class="form-group"><label>Date</label><input type="date" id="eDate" required /></div>
+          <div class="form-group"><label>Vehicle / Scope</label><select id="eVehicle"><option value="Yaris (BGY-604)">Yaris (BGY-604)</option></select></div>
+          <div class="form-group">
+            <label>Expense Category</label>
+            <select id="eCategory">
+              <option value="Engine Oil & Filter">Engine Oil &amp; Filter</option>
+              <option value="Periodic Maintenance / Tuning">Periodic Maintenance / Tuning</option>
+              <option value="Tyres & Alignment">Tyres &amp; Alignment</option>
+              <option value="Repairs & Spare Parts">Repairs &amp; Spare Parts</option>
+              <option value="Token Tax / Insurance / Tracker">Token Tax / Insurance / Tracker</option>
+              <option value="Office / Tarnol Adda Expense">Office / Tarnol Adda Expense</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Advance / Received Amount (Rs)</label><input type="number" id="eAdvance" value="0" placeholder="0" /></div>
+          <div class="form-group"><label>Amount (Rs)</label><input type="number" id="eAmount" required placeholder="0" /></div>
+          <div class="form-group"><label>Paid By</label><select id="ePartner"><option value="Gohar Ali Khan">Gohar Ali Khan</option><option value="Zahid Mahmood">Zahid Mahmood</option><option value="Company Account">Company Account</option></select></div>
+          <div class="form-group"><label>Description / Workshop</label><input type="text" id="eDesc" placeholder="e.g., 5W-30 Oil + Filter at Tarnol" required /></div>
+        </div>
+        <div id="expenseExceedPreview" class="exceed-banner" style="margin-top:14px;"></div>
+        <div style="margin-top:16px;"><button type="submit" class="btn btn-primary">Save Expense</button></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- DEDICATED THIRD PARTY TAB -->
+  <section id="thirdParty" class="tab-content">
+    <div class="card">
+      <h2>Amount Received from Third Party / Client (Cheque, Cash &amp; Bank Transfer)</h2>
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">Record any amount received from a third party or client via <strong>Cheque</strong>, <strong>Cash</strong>, or <strong>Bank Transfer</strong>. Both partners share net profit (<strong>Gohar Ali Khan: 33.34%</strong>, <strong>Zahid Mahmood: 66.66%</strong>).</p>
+      <form id="thirdPartyReceiptForm">
+        <div class="form-grid">
+          <div class="form-group"><label>Date Received</label><input type="date" id="tprDate" required /></div>
+          <div class="form-group"><label>Received From (Category)</label><select id="tprType" required><option value="Client">Client</option><option value="Third Party">Third Party</option></select></div>
+          <div class="form-group"><label>Client / Third Party Name</label><input type="text" id="tprPartyName" placeholder="e.g., OGDCL / PPL / Person Name" required /></div>
+          <div class="form-group"><label>Payment Mode</label><select id="tprMode" required><option value="Bank Transfer">Bank Transfer</option><option value="Cheque">Cheque</option><option value="Cash">Cash</option></select></div>
+          <div class="form-group"><label>Amount Received (Rs)</label><input type="number" id="tprAmount" min="1" required placeholder="0" /></div>
+          <div class="form-group"><label>Cheque # / Bank Ref / Description</label><input type="text" id="tprRef" placeholder="e.g., Cheque #12345 / IBFT / Invoice #" required /></div>
+        </div>
+        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="submit" class="btn btn-success" id="btnCreditKhanEntReceipt">Credit to Khan ENT &amp; Share Profit</button>
+          <button type="button" class="btn btn-primary" id="btnCreditGoharReceipt">Credit to Gohar Ali Khan Account &amp; Share Profit</button>
+        </div>
+      </form>
+      <div class="table-wrap" style="margin-top:18px;">
+        <table id="thirdPartyReceiptTable">
+          <thead><tr><th>Date (DD-MM-YYYY)</th><th>Received From</th><th>Mode</th><th>Cheque # / Ref / Description</th><th>Amount Credited &amp; Partner Share</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- VENDOR FUEL ACCOUNTS TAB -->
+  <section id="vendorFuel" class="tab-content">
+    <div class="card">
+      <h2>Log Direct Vendor Fuel Entry (Total pump, Chaudhary Ayub, Shaheen &amp; Bismillah Rohri)</h2>
+      <form id="vendorFuelForm">
+        <div class="form-grid">
+          <div class="form-group"><label>Date</label><input type="date" id="vfDate" required /></div>
+          <div class="form-group">
+            <label>Vendor Pump Account</label>
+            <select id="vfAccount" required>
+              <option value="Total pump, Chaudhary Ayub">Total pump, Chaudhary Ayub</option>
+              <option value="Total pump, Shaheen">Total pump, Shaheen</option>
+              <option value="Bismillah petroleum rohri">Bismillah petroleum rohri</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Vehicle</label><select id="vfVehicle" required><option value="Yaris (BGY-604)">Yaris (BGY-604)</option></select></div>
+          <div class="form-group"><label>Purpose</label><input type="text" id="vfPurpose" placeholder="e.g., Corporate Duty / Stand-by / Return" required /></div>
+          <div class="form-group"><label>Utilized Where (Route / Location)</label><input type="text" id="vfUtilizedWhere" placeholder="e.g., Tarnol to Islamabad / Sukkur-Rohri" required /></div>
+          <div class="form-group"><label>Liters</label><input type="number" step="0.01" id="vfLiters" placeholder="0.0" /></div>
+          <div class="form-group"><label>Amount (Rs)</label><input type="number" id="vfAmount" required placeholder="0" /></div>
+          <div class="form-group"><label>Authorized / Managed By</label><select id="vfPartner"><option value="Company Account">Company Account</option><option value="Gohar Ali Khan">Gohar Ali Khan</option><option value="Zahid Mahmood">Zahid Mahmood</option></select></div>
+          <div class="form-group"><label>Slip # / Notes</label><input type="text" id="vfNotes" placeholder="Slip # or extra remarks" /></div>
+        </div>
+        <div style="margin-top:16px;"><button type="submit" class="btn btn-primary">Save Vendor Fuel Entry</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Vendor Fuel Log &amp; Utilization History</h2>
+      <div class="table-wrap">
+        <table id="vendorFuelTable">
+          <thead><tr><th>Date (DD-MM-YYYY)</th><th>Vendor Account</th><th>Vehicle</th><th>Purpose &amp; Utilized Where</th><th>Liters</th><th>Amount</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- EMERGENCY PROFIT TAB -->
+  <section id="emergencyProfit" class="tab-content">
+    <div id="epPartnerLiveCards"></div>
+    <div class="card">
+      <h2>Give Emergency Profit Amount to Partner</h2>
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">Any emergency amount given to a partner is deducted from that partner's earned net profit share and filed as a Debit in the selected account ledger.</p>
+      <form id="emergencyProfitForm">
+        <div class="form-grid">
+          <div class="form-group"><label>Date</label><input type="date" id="epDate" required /></div>
+          <div class="form-group"><label>Partner Receiving Emergency Amount</label><select id="epPartner" required><option value="Gohar Ali Khan">Gohar Ali Khan (33.34% Share)</option><option value="Zahid Mahmood">Zahid Mahmood (66.66% Share)</option></select></div>
+          <div class="form-group"><label>Emergency Amount Given (Rs)</label><input type="number" id="epAmount" min="1" required placeholder="0" /></div>
+          <div class="form-group"><label>Paid From Account (Ledger Filing)</label><select id="epPaidFrom" required><option value="Company Account">Company Account (Debit Khan ENT Account)</option><option value="Gohar Ali Khan">Gohar Ali Khan (Debit Gohar Account)</option><option value="Zahid Mahmood">Zahid Mahmood (Cash / Personal)</option></select></div>
+          <div class="form-group"><label>Payment Mode</label><select id="epMode"><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option><option value="JazzCash / Easypaisa">JazzCash / Easypaisa</option></select></div>
+          <div class="form-group"><label>Reason / Emergency Details</label><input type="text" id="epReason" placeholder="e.g., Family medical emergency / Advance profit draw" required /></div>
+        </div>
+        <div id="epRemainingPreview" class="exceed-banner" style="margin-top:14px; background:#e0f2fe; border-color:#0284c7; color:#0c4a6e;"></div>
+        <div style="margin-top:16px;"><button type="submit" class="btn btn-primary">Record &amp; File Emergency Profit</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Emergency Profit Disbursement History</h2>
+      <div class="table-wrap">
+        <table id="emergencyProfitTable">
+          <thead><tr><th>Date (DD-MM-YYYY)</th><th>Partner</th><th>Paid From &amp; Mode</th><th>Reason / Details</th><th>Amount Given</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEDGER TAB -->
+  <section id="ledger" class="tab-content">
+    <div class="card">
+      <h2>Trip Ledger</h2>
+      <div class="table-wrap">
+        <table id="tripTable">
+          <thead><tr><th>Date (DD-MM-YYYY)</th><th>Vehicle &amp; Route</th><th>Client &amp; Authority</th><th>Rent &amp; Advance</th><th>Expenses Breakdown</th><th>Profit</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Maintenance &amp; Fixed Expenses Ledger</h2>
+      <div class="table-wrap">
+        <table id="expenseTable">
+          <thead><tr><th>Date (DD-MM-YYYY)</th><th>Vehicle</th><th>Category</th><th>Description</th><th>Paid By</th><th>Amount &amp; Advance</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PARTNER SETTLEMENT TAB -->
+  <section id="partners" class="tab-content">
+    <div class="card">
+      <h2>Partner Profit Share &amp; Cash Flow (GZ Enterprises)</h2>
+      <p style="font-size:0.88rem; color:var(--muted); margin-bottom:16px;">Shows net profit share (<strong>Gohar Ali Khan: 33.34%</strong>, <strong>Zahid Mahmood: 66.66%</strong>), emergency profit amounts already given, remaining profit share, and out-of-pocket expenses paid by each partner.</p>
+      <div id="partnerSummary"></div>
+    </div>
+    <div id="partnerEmergencyCardContainer"></div>
+
+    <div class="card">
+      <h2>Step 1A: Khan ENT Account — Prior / Opening Balance</h2>
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">Enter the prior / opening amount (e.g., <strong>97,000</strong>) once to include it in the <strong>Khan ENT Account Ledger</strong> and track remaining prior payments in Step 1B below.</p>
+      <form id="khanOpeningForm">
+        <div class="form-grid">
+          <div class="form-group"><label>Date</label><input type="date" id="koDate" required /></div>
+          <div class="form-group"><label>Entry Side in Khan ENT Account</label><select id="koSide"><option value="credit">Credit (+ Balance in Khan ENT)</option><option value="debit">Debit (&minus; Deduction in Khan ENT)</option></select></div>
+          <div class="form-group"><label>Prior / Opening Amount (Rs)</label><input type="number" id="koAmount" value="97000" min="0" required /></div>
+          <div class="form-group"><label>Description</label><input type="text" id="koDesc" value="Prior / Opening amount" required /></div>
+        </div>
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <button type="submit" class="btn btn-primary">Save Prior / Opening Amount</button>
+          <button type="button" class="btn btn-outline" id="btnClearKhanOpening">Clear Prior / Opening Amount</button>
+          <span id="khanOpeningStatus" style="font-size:0.85rem; font-weight:600; color:var(--primary);"></span>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Step 1B: Partner Prior Amount Received (Deducts from Prior Balance)</h2>
+      <p style="font-size:0.86rem; color:var(--muted); margin-bottom:14px;">Each amount entered here is deducted from the remaining prior balance in Step 1A until the balance reaches <strong>Rs 0</strong>.</p>
+      <form id="partnerPriorForm">
+        <div class="form-grid">
+          <div class="form-group"><label>Date</label><input type="date" id="ppDate" required /></div>
+          <div class="form-group"><label>Partner Who Received Amount</label><select id="ppPartner"><option value="Gohar Ali Khan">Gohar Ali Khan</option><option value="Zahid Mahmood">Zahid Mahmood</option></select></div>
+          <div class="form-group"><label>Prior Amount Received Now (Rs)</label><input type="number" id="ppAmount" min="1" required placeholder="Enter amount received" /></div>
+          <div class="form-group"><label>Remaining Prior Amount After Entry (Rs)</label><input type="number" id="ppRemainingPreview" value="0" readonly style="background:#f8fafc; font-weight:700; color:var(--primary);" /></div>
+          <div class="form-group"><label>Also Deduct (Debit) from Khan ENT Account?</label><select id="ppDeductKhanEnt"><option value="no">No — Track Prior Balance Only</option><option value="yes">Yes — Also Debit Khan ENT Account</option></select></div>
+          <div class="form-group"><label>Description</label><input type="text" id="ppDesc" placeholder="e.g., 1st installment received" /></div>
+        </div>
+        <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <button type="submit" class="btn btn-primary">Record Prior Amount Received</button>
+          <span id="partnerPriorStatus" style="font-size:0.85rem; font-weight:600; color:var(--accent);"></span>
+        </div>
+      </form>
+      <div class="table-wrap" style="margin-top:18px;">
+        <table id="priorReceiptsTable">
+          <thead><tr><th>Date (DD-MM-YYYY)</th><th>Partner</th><th>Description</th><th>Amount Received</th><th>Remaining Prior Balance</th><th>Action</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Data Management</h2>
+      <button type="button" class="btn btn-danger" id="btnClearData">Clear All Local Data</button>
+    </div>
+  </section>
+</div>
+
+<!-- PRE-RIDE CLIENT INFO POP-UP MODAL -->
+<div id="preRideModal" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div>
+        <h3 style="color:var(--primary-dark); font-size:1.1rem;">Pre-Ride Client Info (SMS &amp; WhatsApp)</h3>
+        <small style="color:var(--muted);" id="prmMeta">Share Gohar Ali Khan details, duty date, duty start time, driver cell no., route, reference &amp; vehicle picture before journey.</small>
+      </div>
+      <button type="button" class="btn btn-outline" id="btnPrmClose" style="padding:5px 10px; font-size:0.8rem;">Close</button>
+    </div>
+    <div class="form-grid" style="margin-bottom:10px;">
+      <div class="form-group"><label>Client Mobile Number (editable)</label><input type="text" id="prmPhone" placeholder="e.g., 923001234567 or 03001234567" /></div>
+      <div class="form-group"><label>Duty Date</label><input type="date" id="prmDutyDate" /></div>
+      <div class="form-group"><label>Duty Start Time</label><input type="time" id="prmDutyTime" /></div>
+      <div class="form-group"><label>Driver Cell No.</label><input type="text" id="prmDriverCell" placeholder="e.g., 923001234567" /></div>
+      <div class="form-group" style="grid-column: 1 / -1;"><label>With Reference Of</label><input type="text" id="prmReferenceOf" placeholder="e.g., Zahid Mahmood / Corporate Desk" /></div>
+    </div>
+    <div class="form-group"><label>Info Message Preview</label><textarea id="prmMessage" rows="9"></textarea></div>
+    <div class="pre-ride-photo-preview" id="prmPhotoPreview"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" id="btnPrmCopyMsg">Copy Message</button>
+      <a class="btn btn-primary" id="btnPrmSendSms">Send SMS</a>
+      <a class="btn btn-whatsapp" id="btnPrmSendWa" target="_blank" rel="noopener noreferrer">Send WhatsApp</a>
+      <button type="button" class="btn btn-print" id="btnPrmPrintCard">Vehicle Card (PDF)</button>
+    </div>
+  </div>
+</div>
+
+<!-- OPTIONAL RIDE COMPLETE POP-UP MODAL -->
+<div id="rideCompleteModal" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div>
+        <h3 style="color:var(--primary-dark); font-size:1.1rem;">Ride Complete — Mobile SMS Message</h3>
+        <small style="color:var(--muted);" id="rcmTripMeta">Optional: Send as mobile SMS or open the Travelling Voucher next.</small>
+      </div>
+      <button type="button" class="btn btn-outline" id="btnRcmSkipAll" style="padding:5px 10px; font-size:0.8rem;">No Thanks / Close</button>
+    </div>
+    <div class="form-group" style="margin-bottom:10px;"><label>Client Mobile Number (editable)</label><input type="text" id="rcmPhone" placeholder="e.g., 923001234567 or 03001234567" /></div>
+    <div class="form-group"><label>SMS Message Preview</label><textarea id="rcmMessage" rows="6"></textarea></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" id="btnRcmCopyMsg">Copy SMS</button>
+      <a class="btn btn-primary" id="btnRcmSendSms">Send Mobile SMS</a>
+      <button type="button" class="btn btn-whatsapp" id="btnRcmOpenVoucher">Next: Voucher (WhatsApp)</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRINT / SAVE PDF / WHATSAPP VOUCHER OVERLAY -->
+<div id="printStatementView" aria-hidden="true">
+  <div class="print-sheet">
+    <div class="print-toolbar">
+      <a class="btn btn-whatsapp" id="btnSendVoucherWhatsApp" target="_blank" rel="noopener noreferrer" style="display:none;">Send Voucher in WhatsApp</a>
+      <button type="button" class="btn btn-outline" id="btnCopyVoucherText" style="display:none;">Copy Voucher Text</button>
+      <button type="button" class="btn btn-primary" id="btnExecutePrint">Print / Save PDF</button>
+      <button type="button" class="btn btn-outline" id="btnClosePrintView">Close</button>
+    </div>
+    <div id="printStatementBody"></div>
+  </div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+  (function () {
+    const OWNER_EMAIL = 'gohar@gzenterprises.com';
+    const firebaseConfig = {
+      apiKey: "AIzaSyAT0ZueJ9VOnW5-15dQXA4aXA98362b238",
+      authDomain: "gz-enterprises.firebaseapp.com",
+      databaseURL: "https://gz-enterprises-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "gz-enterprises",
+      storageBucket: "gz-enterprises.firebasestorage.app",
+      messagingSenderId: "154431661376",
+      appId: "1:154431661376:web:23b3b4c177d730d63c06a5",
+      measurementId: "G-D0CHRR5H3Y"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    let memoryFallback = {
+      trips: [], clients: [], expenses: [], thirdPartyReceipts: [],
+      vendorFuel: [], guestPersonal: [], emergencyProfit: [],
+      khanEntOpening: null, partnerPriorReceipts: []
+    };
+
+    const VEHICLE_YARIS = 'Yaris (BGY-604)';
+    const PUMP_CHAUDHARY = 'Total pump, Chaudhary Ayub';
+    const PUMP_SHAHEEN = 'Total pump, Shaheen';
+    const PUMP_BISMILLAH_ROHRI = 'Bismillah petroleum rohri';
+    const GZ_ADDRESS_LINE = 'Sarai Kharboza Bus Stop, Main GT Road, Tarnol, Islamabad';
+    const GZ_PHONE_LINE = '+92 313/345 9349604';
+    const GZ_MAPS_URL = 'https://www.google.com/maps/search/?api=1&query=GZ+Enterprises+Sarai+Kharboza+Main+GT+Road+Tarnol+Islamabad';
+
+    let latestKhanEntRows = [];
+    let latestGoharRows = [];
+    let latestProfitMetrics = {
+      netProfit: 0, goharGrossShare: 0, zahidGrossShare: 0,
+      goharEmergencyTotal: 0, zahidEmergencyTotal: 0,
+      goharRemainingShare: 0, zahidRemainingShare: 0
+    };
+    let activeCompletionTrip = null;
+    let activeVoucherText = '';
+    let isOwnerUser = false;
+    let isApplyingCloudSnapshot = false;
+    let dbRef = null;
+
+    function normalizePriorReceipts(parsed) {
+      if (Array.isArray(parsed.partnerPriorReceipts)) return parsed.partnerPriorReceipts;
+      if (parsed.partnerPrior && typeof parsed.partnerPrior === 'object' && (Number(parsed.partnerPrior.amount) || 0) > 0) {
+        return [{
+          id: Date.now(),
+          date: parsed.partnerPrior.date || getTodayISO(),
+          partner: parsed.partnerPrior.partner || 'Gohar Ali Khan',
+          amount: Number(parsed.partnerPrior.amount) || 0,
+          deductKhanEnt: parsed.partnerPrior.deductKhanEnt === 'yes' ? 'yes' : 'no',
+          desc: parsed.partnerPrior.desc || 'Prior amount received'
+        }];
+      }
+      return [];
+    }
+
+    function normalizeAppData(parsed) {
+      if (!parsed || typeof parsed !== 'object') {
+        return {
+          trips: [], clients: [], expenses: [], thirdPartyReceipts: [],
+          vendorFuel: [], guestPersonal: [], emergencyProfit: [],
+          khanEntOpening: null, partnerPriorReceipts: []
+        };
+      }
+      return {
+        trips: Array.isArray(parsed.trips) ? parsed.trips : [],
+        clients: Array.isArray(parsed.clients) ? parsed.clients : [],
+        expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+        thirdPartyReceipts: Array.isArray(parsed.thirdPartyReceipts) ? parsed.thirdPartyReceipts : [],
+        vendorFuel: Array.isArray(parsed.vendorFuel) ? parsed.vendorFuel : [],
+        guestPersonal: Array.isArray(parsed.guestPersonal) ? parsed.guestPersonal : [],
+        emergencyProfit: Array.isArray(parsed.emergencyProfit) ? parsed.emergencyProfit : [],
+        khanEntOpening: parsed.khanEntOpening && typeof parsed.khanEntOpening === 'object' ? parsed.khanEntOpening : null,
+        partnerPriorReceipts: normalizePriorReceipts(parsed)
+      };
+    }
+
+    function loadData() {
+      try {
+        const raw = window.localStorage ? window.localStorage.getItem('gz_fleet_data') : null;
+        if (raw) return normalizeAppData(JSON.parse(raw));
+      } catch (err) {}
+      return memoryFallback;
+    }
+
+    let appData = loadData();
+
+    function saveData(options = {}) {
+      memoryFallback = appData;
+      try {
+        if (window.localStorage) window.localStorage.setItem('gz_fleet_data', JSON.stringify(appData));
+      } catch (err) {}
+
+      if (!isApplyingCloudSnapshot && options.syncCloud !== false && dbRef && auth.currentUser && isOwnerUser) {
+        dbRef.set(appData).catch(err => console.error('Firebase sync error:', err));
+      }
+      safeRenderAll();
+    }
+
+    function applyAuthRoleUI(user) {
+      const overlay = document.getElementById('firebaseLoginOverlay');
+      const pill = document.getElementById('userStatusPill');
+      if (!user) {
+        isOwnerUser = false;
+        document.body.classList.remove('gz-readonly');
+        if (pill) pill.textContent = 'Signed out';
+        if (overlay) overlay.style.display = 'flex';
+        return;
+      }
+      const email = String(user.email || '').trim();
+      isOwnerUser = email.toLowerCase() === OWNER_EMAIL.toLowerCase();
+      document.body.classList.toggle('gz-readonly', !isOwnerUser);
+      if (pill) {
+        pill.textContent = isOwnerUser
+          ? `Owner: ${email} (Full Access)`
+          : `Partner: ${email} (Read-Only)`;
+      }
+      if (overlay) overlay.style.display = 'none';
+    }
+
+    document.getElementById('firebaseLoginForm')?.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const email = (document.getElementById('loginEmail')?.value || '').trim();
+      const password = document.getElementById('loginPassword')?.value || '';
+      const errEl = document.getElementById('loginErrorMsg');
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Signing in...'; }
+
+      auth.signInWithEmailAndPassword(email, password)
+        .then(cred => {
+          applyAuthRoleUI(cred.user);
+        })
+        .catch(err => {
+          const code = err && err.code ? err.code : '';
+          const msg = err && err.message ? err.message : 'Sign-in failed.';
+          if (errEl) {
+            errEl.textContent = code ? `[${code}] ${msg}` : msg;
+            errEl.style.display = 'block';
+          }
+        })
+        .finally(() => {
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Sign In'; }
+        });
+    });
+
+    document.getElementById('btnFirebaseLogout')?.addEventListener('click', function () {
+      auth.signOut().catch(() => {});
+    });
+
+    function startRealtimeSync(user) {
+      if (dbRef) { dbRef.off(); dbRef = null; }
+      if (!user) return;
+      dbRef = db.ref('gz_enterprises/fleet_data');
+      dbRef.on('value', snapshot => {
+        const val = snapshot.val();
+        isApplyingCloudSnapshot = true;
+        if (val && typeof val === 'object') {
+          appData = normalizeAppData(val);
+          try { if (window.localStorage) window.localStorage.setItem('gz_fleet_data', JSON.stringify(appData)); } catch (e) {}
+        } else if (isOwnerUser) {
+          dbRef.set(appData).catch(() => {});
+        }
+        isApplyingCloudSnapshot = false;
+        safeRenderAll();
+      }, err => {
+        console.error('Realtime DB listener error:', err);
+      });
+    }
+
+    auth.onAuthStateChanged(user => {
+      applyAuthRoleUI(user);
+      startRealtimeSync(user);
+    });
+
+    function formatDisplayDate(isoStr) {
+      const s = String(isoStr || '').trim();
+      if (!s) return '';
+      const ymd = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (ymd) return `${ymd[3]}-${ymd[2]}-${ymd[1]}`;
+      const dmy = s.match(/^(\d{2})[-\/](\d{2})[-\/](\d{4})$/);
+      if (dmy) return `${dmy[1]}-${dmy[2]}-${dmy[3]}`;
+      return s;
+    }
+
+    function formatTime12h(timeStr) {
+      const s = String(timeStr || '').trim();
+      if (!s) return '';
+      const m = s.match(/^(\d{2}):(\d{2})/);
+      if (!m) return s;
+      let h = Number(m[1]);
+      const min = m[2];
+      const ampm = h >= 12 ? 'PM' : 'AM';
+      h = h % 12 || 12;
+      return `${h}:${min} ${ampm}`;
+    }
+
+    function formatDisplayMonth(ymStr) {
+      const s = String(ymStr || '').trim();
+      if (!s) return 'All Time';
+      const ym = s.match(/^(\d{4})-(\d{2})$/);
+      if (ym) return `${ym[2]}-${ym[1]}`;
+      return s;
+    }
+
+    function normalizeVehicleName(veh) { return VEHICLE_YARIS; }
+
+    function ensureSingleYarisOption(selectEl, savedValue = '') {
+      if (!selectEl) return;
+      const val = normalizeVehicleName(savedValue || selectEl.value);
+      selectEl.innerHTML = `<option value="${VEHICLE_YARIS}">${VEHICLE_YARIS}</option>`;
+      selectEl.value = val;
+    }
+
+    function normalizeFuelAccount(account) {
+      if (account === 'Chaudhary Pump' || account === PUMP_CHAUDHARY) return PUMP_CHAUDHARY;
+      if (account === 'Shaheen Pump Sukkur' || account === PUMP_SHAHEEN) return PUMP_SHAHEEN;
+      if (account === PUMP_BISMILLAH_ROHRI || String(account || '').toLowerCase() === 'bismillah petroleum rohri') return PUMP_BISMILLAH_ROHRI;
+      return account || 'Cash Fuel';
+    }
+
+    function formatClientCell(rawVal) {
+      const cleaned = String(rawVal == null ? '' : rawVal).replace(/\s+/g, ' ').trim();
+      return cleaned ? cleaned.replace(/^\++/, '').trim() : '';
+    }
+
+    function normalizeWhatsAppPhone(rawVal) {
+      let digits = String(rawVal || '').replace(/\D+/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      if (digits.length === 11 && digits.startsWith('0')) digits = '92' + digits.slice(1);
+      return digits;
+    }
+
+    function buildSmsHref(rawPhone, body) {
+      const digits = normalizeWhatsAppPhone(rawPhone);
+      const encodedBody = encodeURIComponent(body || '');
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
+      const sep = isIOS ? '&' : '?';
+      return digits ? `sms:+${digits}${sep}body=${encodedBody}` : `sms:?body=${encodedBody}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function getSavedVehiclePhoto() {
+      try { return window.localStorage ? (window.localStorage.getItem('gz_vehicle_photo') || '') : ''; } catch (e) { return ''; }
+    }
+
+    document.getElementById('vehiclePhotoInput')?.addEventListener('change', function (e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          if (window.localStorage) window.localStorage.setItem('gz_vehicle_photo', evt.target.result);
+          renderPreRidePhotoPreview();
+          syncPreRideMessageFromFields();
+          alert('Vehicle picture saved for pre-ride messages!');
+        } catch (err) { alert('Vehicle photo is too large to store locally.'); }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function renderPreRidePhotoPreview() {
+      const box = document.getElementById('prmPhotoPreview');
+      if (!box) return;
+      const photo = getSavedVehiclePhoto();
+      if (photo) {
+        box.innerHTML = `<div style="font-size:0.78rem;font-weight:700;color:var(--primary);margin-bottom:6px;">Saved Vehicle Picture (attach in WhatsApp / print in PDF)</div><img src="${photo}" alt="Vehicle Picture" />`;
+      } else {
+        box.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);">No vehicle picture saved yet. Tap <strong>Set Vehicle Photo</strong> in the header to attach your car photo.</div>`;
+      }
+    }
+
+    function buildPreRideMessage(draft) {
+      const photoStatus = getSavedVehiclePhoto()
+        ? 'Attached in Vehicle Card / WhatsApp'
+        : 'Not set yet (use Set Vehicle Photo in header)';
+      const driverCellClean = formatClientCell(draft.driverCell || '');
+      const dutyTimeFmt = formatTime12h(draft.dutyStartTime || '');
+      const currentDateFmt = formatDisplayDate(getTodayISO());
+      const dutyDateFmt = formatDisplayDate(draft.dutyDate || draft.date || getTodayISO());
+
+      return [
+        `Assalam-o-Alaikum ${draft.client || 'Valued Client'},`,
+        `I am Gohar Ali Khan from GZ Enterprises (${GZ_ADDRESS_LINE}). Sharing your pre-ride journey details:`,
+        `Contact: ${GZ_PHONE_LINE}`,
+        `Current Date: ${currentDateFmt}`,
+        `Duty Date: ${dutyDateFmt}`,
+        dutyTimeFmt ? `Duty Start Time: ${dutyTimeFmt}` : '',
+        `Vehicle: ${VEHICLE_YARIS}`,
+        `Route: ${draft.route || '-'}`,
+        draft.driver ? `Driver: ${draft.driver}` : '',
+        driverCellClean ? `Driver Cell No.: ${driverCellClean}` : '',
+        draft.referenceOf ? `With Reference Of: ${draft.referenceOf}` : '',
+        `Vehicle Picture: ${photoStatus}`,
+        `Google Maps: ${GZ_MAPS_URL}`
+      ].filter(Boolean).join('\n');
+    }
+
+    function getPreRideDraftFromInputs() {
+      return {
+        client: (document.getElementById('tClient')?.value || '').trim(),
+        clientCell: formatClientCell(document.getElementById('prmPhone')?.value || document.getElementById('tClientCell')?.value || ''),
+        dutyDate: document.getElementById('prmDutyDate')?.value || document.getElementById('tDate')?.value || getTodayISO(),
+        dutyStartTime: document.getElementById('prmDutyTime')?.value || document.getElementById('tDutyStartTime')?.value || '',
+        route: (document.getElementById('tRoute')?.value || '').trim(),
+        driver: (document.getElementById('tDriver')?.value || '').trim(),
+        driverCell: formatClientCell(document.getElementById('prmDriverCell')?.value || document.getElementById('tDriverCell')?.value || ''),
+        referenceOf: (document.getElementById('prmReferenceOf')?.value ?? document.getElementById('tReferenceOf')?.value ?? '').trim()
+      };
+    }
+
+    function syncPreRideMessageFromFields() {
+      const draft = getPreRideDraftFromInputs();
+      const msgEl = document.getElementById('prmMessage');
+      if (msgEl) msgEl.value = buildPreRideMessage(draft);
+      updatePreRideLinks();
+    }
+
+    function openPreRideModal() {
+      const modal = document.getElementById('preRideModal');
+      if (!modal) return;
+      document.getElementById('prmPhone').value = formatClientCell(document.getElementById('tClientCell')?.value || '');
+      document.getElementById('prmDutyDate').value = document.getElementById('tDate')?.value || getTodayISO();
+      document.getElementById('prmDutyTime').value = document.getElementById('tDutyStartTime')?.value || '';
+      document.getElementById('prmDriverCell').value = formatClientCell(document.getElementById('tDriverCell')?.value || '');
+      document.getElementById('prmReferenceOf').value = (document.getElementById('tReferenceOf')?.value || '').trim();
+      syncPreRideMessageFromFields();
+      renderPreRidePhotoPreview();
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closePreRideModal() {
+      const modal = document.getElementById('preRideModal');
+      if (!modal) return;
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    function updatePreRideLinks() {
+      const phone = document.getElementById('prmPhone')?.value || '';
+      const msg = document.getElementById('prmMessage')?.value || '';
+      const smsEl = document.getElementById('btnPrmSendSms');
+      const waEl = document.getElementById('btnPrmSendWa');
+      if (smsEl) smsEl.href = buildSmsHref(phone, msg);
+      if (waEl) {
+        const digits = normalizeWhatsAppPhone(phone);
+        waEl.href = digits ? `https://wa.me/${digits}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      }
+    }
+
+    document.getElementById('btnOpenPreRideInfo')?.addEventListener('click', openPreRideModal);
+    document.getElementById('btnPrmClose')?.addEventListener('click', closePreRideModal);
+    document.getElementById('preRideModal')?.addEventListener('click', e => { if (e.target.id === 'preRideModal') closePreRideModal(); });
+    ['prmPhone', 'prmDutyDate', 'prmDutyTime', 'prmDriverCell', 'prmReferenceOf'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', syncPreRideMessageFromFields);
+      document.getElementById(id)?.addEventListener('change', syncPreRideMessageFromFields);
+    });
+    document.getElementById('prmMessage')?.addEventListener('input', updatePreRideLinks);
+    document.getElementById('btnPrmCopyMsg')?.addEventListener('click', () => navigator.clipboard?.writeText(document.getElementById('prmMessage')?.value || '').then(() => alert('Pre-ride message copied!')).catch(() => {}));
+    document.getElementById('btnPrmPrintCard')?.addEventListener('click', function () {
+      const draft = getPreRideDraftFromInputs();
+      const photo = getSavedVehiclePhoto();
+      const currentDateFmt = formatDisplayDate(getTodayISO());
+      const dutyDateFmt = formatDisplayDate(draft.dutyDate);
+      const dutyTimeFmt = formatTime12h(draft.dutyStartTime) || '-';
+      const photoBlock = photo
+        ? `<div style="margin-top:14px;text-align:center;"><img src="${photo}" alt="Vehicle Picture" style="max-width:100%;max-height:320px;border-radius:8px;border:1px solid #cbd5e1;object-fit:contain;" /></div>`
+        : `<p style="margin-top:12px;color:#64748b;font-size:0.86rem;">No vehicle picture uploaded yet.</p>`;
+      closePreRideModal();
+      openPrintSheet(`
+        ${buildCenteredPrintHeader('Pre-Ride Journey Info', `<div>Current Date: <strong>${escapeHtml(currentDateFmt)}</strong></div><div>Vehicle: <strong>${escapeHtml(VEHICLE_YARIS)}</strong></div>`)}
+        <div class="print-grid-2">
+          <div><strong>Coordinator:</strong> Gohar Ali Khan (GZ Enterprises)</div>
+          <div><strong>Contact No.:</strong> ${escapeHtml(GZ_PHONE_LINE)}</div>
+          <div><strong>Client:</strong> ${escapeHtml(draft.client || '-')}</div>
+          <div><strong>Client Cell:</strong> ${escapeHtml(draft.clientCell || '-')}</div>
+          <div><strong>Duty Date:</strong> ${escapeHtml(dutyDateFmt)}</div>
+          <div><strong>Duty Start Time:</strong> ${escapeHtml(dutyTimeFmt)}</div>
+          <div><strong>Route:</strong> ${escapeHtml(draft.route || '-')}</div>
+          <div><strong>Driver:</strong> ${escapeHtml(draft.driver || '-')}</div>
+          <div><strong>Driver Cell No.:</strong> ${escapeHtml(draft.driverCell || '-')}</div>
+          <div><strong>With Reference Of:</strong> ${escapeHtml(draft.referenceOf || '-')}</div>
+        </div>
+        ${photoBlock}
+      `);
+    });
+
+    function getTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getTodayDMY() { return formatDisplayDate(getTodayISO()); }
+
+    function getGuestPersonalEntryTotal(gp) {
+      if (!gp || typeof gp !== 'object') return 0;
+      const stops = Array.isArray(gp.fuelStops) ? gp.fuelStops : [];
+      const fCost = stops.reduce((s, f) => s + (Number(f && f.amount) || 0), 0);
+      return fCost + (Number(gp.toll) || 0) + (Number(gp.food) || 0) + (Number(gp.carWash) || 0) + (Number(gp.misc) || 0);
+    }
+
+    function getPriorOpeningBaseAmount() {
+      const ko = appData.khanEntOpening;
+      const amt = ko && typeof ko === 'object' ? (Number(ko.amount) || 0) : 0;
+      return amt > 0 ? amt : 0;
+    }
+
+    function getTotalPriorReceived() {
+      return (Array.isArray(appData.partnerPriorReceipts) ? appData.partnerPriorReceipts : [])
+        .reduce((sum, item) => sum + (Number(item && item.amount) || 0), 0);
+    }
+
+    function getRemainingPriorBalance() { return Math.max(0, getPriorOpeningBaseAmount() - getTotalPriorReceived()); }
+
+    ['koDate','ppDate','epDate','tDate','gpDate','eDate','tprDate','vfDate'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = getTodayISO();
+    });
+    ['tVehicle','gpVehicle','eVehicle','vfVehicle'].forEach(id => ensureSingleYarisOption(document.getElementById(id)));
+
+    const tClientEl = document.getElementById('tClient');
+    const tClientCellEl = document.getElementById('tClientCell');
+    const cCellEl = document.getElementById('cCell');
+
+    function upsertClientDirectory(name, cell, notes = '') {
+      const cleanName = String(name || '').trim();
+      const cleanCell = formatClientCell(cell);
+      const cleanNotes = String(notes || '').trim();
+      if (!cleanName) return;
+      if (!Array.isArray(appData.clients)) appData.clients = [];
+      const existingIdx = appData.clients.findIndex(c => c && String(c.name || '').trim().toLowerCase() === cleanName.toLowerCase());
+      if (existingIdx !== -1) {
+        const cur = appData.clients[existingIdx];
+        appData.clients[existingIdx] = { id: cur.id, name: cleanName, cell: cleanCell || formatClientCell(cur.cell), notes: cleanNotes || cur.notes || '' };
+      } else {
+        appData.clients.unshift({ id: Date.now(), name: cleanName, cell: cleanCell, notes: cleanNotes });
+      }
+    }
+
+    function syncClientCellFromSavedName() {
+      if (!tClientEl || !tClientCellEl) return;
+      const typed = String(tClientEl.value || '').trim().toLowerCase();
+      if (!typed || !Array.isArray(appData.clients)) return;
+      const found = appData.clients.find(c => c && String(c.name || '').trim().toLowerCase() === typed);
+      if (found && found.cell) tClientCellEl.value = formatClientCell(found.cell);
+    }
+
+    if (tClientEl) {
+      tClientEl.addEventListener('change', syncClientCellFromSavedName);
+      tClientEl.addEventListener('input', syncClientCellFromSavedName);
+    }
+
+    function renderClientsPage() {
+      const list = Array.isArray(appData.clients) ? appData.clients : [];
+      const datalistEl = document.getElementById('savedClientsDatalist');
+      if (datalistEl) {
+        datalistEl.innerHTML = list.filter(c => c && c.name)
+          .map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(formatClientCell(c.cell))}</option>`).join('');
+      }
+      const searchVal = String(document.getElementById('clientSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = searchVal
+        ? list.filter(c => c && (String(c.name || '').toLowerCase().includes(searchVal) || formatClientCell(c.cell).toLowerCase().includes(searchVal) || String(c.notes || '').toLowerCase().includes(searchVal)))
+        : list;
+      const countBadge = document.getElementById('clientCountBadge');
+      if (countBadge) countBadge.textContent = `${filtered.length} of ${list.length} saved ${list.length === 1 ? 'client' : 'clients'}`;
+      const tbody = document.querySelector('#clientDirectoryTable tbody');
+      if (!tbody) return;
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);">No saved clients found</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(c => `
+        <tr>
+          <td><strong>${escapeHtml(c.name || '')}</strong></td>
+          <td style="font-weight:700; color:var(--primary);">${escapeHtml(formatClientCell(c.cell) || '-')}</td>
+          <td>${escapeHtml(c.notes || '-')}</td>
+          <td><div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-use-client" data-id="${c.id}" style="padding:5px 9px; font-size:0.78rem;">Use in Trip</button>
+            <button type="button" class="btn btn-warning btn-edit-client" data-id="${c.id}">Edit</button>
+            <button type="button" class="btn btn-danger btn-del-client" data-id="${c.id}">Del</button>
+          </div></td>
+        </tr>
+      `).join('');
+    }
+
+    function resetClientDirectoryForm() {
+      const form = document.getElementById('clientDirectoryForm');
+      if (form) form.reset();
+      document.getElementById('cEditId').value = '';
+      if (cCellEl) cCellEl.value = '';
+      document.getElementById('clientFormTitle').textContent = 'Add / Save Client Directory Entry';
+      document.getElementById('btnSaveClient').textContent = 'Save Client';
+    }
+
+    document.getElementById('clientDirectoryForm')?.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const name = String(document.getElementById('cName').value || '').trim();
+      const cell = formatClientCell(document.getElementById('cCell').value);
+      const notes = String(document.getElementById('cNotes').value || '').trim();
+      const editId = document.getElementById('cEditId').value ? Number(document.getElementById('cEditId').value) : null;
+      if (!name) return;
+      if (!Array.isArray(appData.clients)) appData.clients = [];
+      if (editId) {
+        const idx = appData.clients.findIndex(c => c && c.id === editId);
+        if (idx !== -1) appData.clients[idx] = { id: editId, name, cell, notes };
+      } else {
+        upsertClientDirectory(name, cell, notes);
+      }
+      saveData();
+      resetClientDirectoryForm();
+      alert('Client saved in Clients directory!');
+    });
+
+    document.getElementById('btnCancelEditClient')?.addEventListener('click', resetClientDirectoryForm);
+    document.getElementById('clientSearchInput')?.addEventListener('input', renderClientsPage);
+
+    const clientDirectoryTableBody = document.querySelector('#clientDirectoryTable tbody');
+    clientDirectoryTableBody?.addEventListener('click', function (e) {
+      let node = e.target;
+      while (node && node !== clientDirectoryTableBody) {
+        if (node.classList?.contains('btn-use-client')) {
+          const found = (appData.clients || []).find(c => c && c.id === Number(node.getAttribute('data-id')));
+          if (found) {
+            activateTab('trips');
+            if (tClientEl) tClientEl.value = found.name || '';
+            if (tClientCellEl) tClientCellEl.value = formatClientCell(found.cell);
+          }
+          return;
+        }
+        if (node.classList?.contains('btn-edit-client')) {
+          const found = (appData.clients || []).find(c => c && c.id === Number(node.getAttribute('data-id')));
+          if (found) {
+            document.getElementById('cEditId').value = found.id;
+            document.getElementById('cName').value = found.name || '';
+            if (cCellEl) cCellEl.value = formatClientCell(found.cell);
+            document.getElementById('cNotes').value = found.notes || '';
+            document.getElementById('clientFormTitle').textContent = 'Edit Saved Client';
+            document.getElementById('btnSaveClient').textContent = 'Update Client';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          return;
+        }
+        if (node.classList?.contains('btn-del-client')) {
+          const id = Number(node.getAttribute('data-id'));
+          if (confirm('Delete this client from saved clients?')) {
+            if (Number(document.getElementById('cEditId').value) === id) resetClientDirectoryForm();
+            appData.clients = (appData.clients || []).filter(c => c.id !== id);
+            saveData();
+          }
+          return;
+        }
+        node = node.parentNode;
+      }
+    });
+
+    function updatePartnerPriorRemainingPreview() {
+      const previewEl = document.getElementById('ppRemainingPreview');
+      if (!previewEl) return;
+      const enteringNow = Number(document.getElementById('ppAmount')?.value) || 0;
+      previewEl.value = Math.max(0, getRemainingPriorBalance() - enteringNow);
+    }
+
+    function populateKhanOpeningForm() {
+      const ko = appData.khanEntOpening;
+      const statusEl = document.getElementById('khanOpeningStatus');
+      const baseAmt = getPriorOpeningBaseAmount();
+      const receivedTotal = getTotalPriorReceived();
+      const remaining = getRemainingPriorBalance();
+      if (ko && baseAmt > 0) {
+        const koDateEl = document.getElementById('koDate');
+        if (koDateEl) koDateEl.value = ko.date || getTodayISO();
+        document.getElementById('koSide').value = ko.side === 'debit' ? 'debit' : 'credit';
+        document.getElementById('koAmount').value = baseAmt;
+        document.getElementById('koDesc').value = ko.desc || 'Prior / Opening amount';
+        if (statusEl) statusEl.textContent = `Opening Amount (${formatDisplayDate(ko.date || getTodayISO())}): ${fmt(baseAmt)} | Total Received: ${fmt(receivedTotal)} | Remaining Prior Balance: ${fmt(remaining)}`;
+      } else if (statusEl) {
+        statusEl.textContent = 'No prior / opening amount saved yet (default 97000 ready to save).';
+      }
+    }
+
+    function populatePartnerPriorForm() {
+      const baseAmt = getPriorOpeningBaseAmount();
+      const receivedTotal = getTotalPriorReceived();
+      const remaining = getRemainingPriorBalance();
+      const statusEl = document.getElementById('partnerPriorStatus');
+      const tableBody = document.querySelector('#priorReceiptsTable tbody');
+      const receipts = Array.isArray(appData.partnerPriorReceipts) ? appData.partnerPriorReceipts : [];
+      if (statusEl) statusEl.textContent = `Prior / Opening Account: ${fmt(baseAmt)} | Received So Far: ${fmt(receivedTotal)} | Remaining Prior Amount: ${fmt(remaining)}`;
+      if (tableBody) {
+        if (!receipts.length) {
+          tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);">No prior amounts received yet. Remaining prior balance: ${fmt(remaining)}</td></tr>`;
+        } else {
+          let running = baseAmt;
+          const computedRows = [...receipts].reverse().map(r => {
+            const amt = Number(r.amount) || 0;
+            running = Math.max(0, running - amt);
+            return { id: r.id, date: r.date || '', partner: r.partner || 'Gohar Ali Khan', desc: r.desc || 'Prior amount received', amount: amt, remainingAfter: running };
+          }).reverse();
+          tableBody.innerHTML = computedRows.map(item => `
+            <tr>
+              <td>${escapeHtml(formatDisplayDate(item.date))}</td>
+              <td><strong>${escapeHtml(item.partner)}</strong></td>
+              <td>${escapeHtml(item.desc)}</td>
+              <td style="font-weight:700; color:var(--danger);">${fmt(item.amount)}</td>
+              <td style="font-weight:700; color:var(--primary);">${fmt(item.remainingAfter)}</td>
+              <td><button type="button" class="btn btn-danger btn-del-pp" data-id="${item.id}">Del</button></td>
+            </tr>
+          `).join('');
+        }
+      }
+      updatePartnerPriorRemainingPreview();
+    }
+
+    function activateTab(tabId) {
+      if (!tabId) return;
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('#mainNav button').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+      document.getElementById(tabId)?.classList.add('active');
+      safeRenderAll();
+    }
+
+    const navEl = document.getElementById('mainNav');
+    navEl?.addEventListener('click', function (e) {
+      let node = e.target;
+      while (node && node !== navEl) {
+        if (node.getAttribute?.('data-tab')) {
+          e.preventDefault();
+          activateTab(node.getAttribute('data-tab'));
+          return;
+        }
+        node = node.parentNode;
+      }
+    });
+
+    const fmt = (num) => 'Rs ' + Number(num || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+    function updateEmergencyProfitPreview() {
+      const preview = document.getElementById('epRemainingPreview');
+      if (!preview) return;
+      const partner = document.getElementById('epPartner')?.value || 'Gohar Ali Khan';
+      const amt = Number(document.getElementById('epAmount')?.value) || 0;
+      const paidFrom = document.getElementById('epPaidFrom')?.value || 'Company Account';
+      const gross = partner === 'Gohar Ali Khan' ? latestProfitMetrics.goharGrossShare : latestProfitMetrics.zahidGrossShare;
+      const alreadyGiven = partner === 'Gohar Ali Khan' ? latestProfitMetrics.goharEmergencyTotal : latestProfitMetrics.zahidEmergencyTotal;
+      const currentRemaining = gross - alreadyGiven;
+      const afterGiving = currentRemaining - amt;
+      const ledgerTarget = paidFrom === 'Company Account' ? 'Khan ENT Account (Debit only)' : (paidFrom === 'Gohar Ali Khan' ? 'Gohar Ali Khan Account (Debit only)' : 'Partner Cash Flow & Emergency Card');
+      preview.style.display = 'block';
+      preview.innerHTML = `<strong>${escapeHtml(partner)} Profit Status:</strong> Earned Share (Incl. 3rd-Party Receipts): <strong>${fmt(gross)}</strong> | Already Given: <strong>${fmt(alreadyGiven)}</strong> | Current Remaining: <strong>${fmt(currentRemaining)}</strong><br>After Giving ${fmt(amt)}: <strong style="color:${afterGiving >= 0 ? '#166534' : '#b91c1c'};">${fmt(afterGiving)} Remaining</strong> &bull; Ledger Entry: <strong>${escapeHtml(ledgerTarget)}</strong>`;
+    }
+
+    function getBusinessLogoHtml(sizePx = 104) {
+      let savedLogo = '';
+      try { savedLogo = window.localStorage ? (window.localStorage.getItem('gz_business_logo') || '') : ''; } catch (e) {}
+      if (savedLogo) {
+        return `<img src="${savedLogo}" alt="GZ Enterprises" style="display:block; width:100%; height:100%; border-radius:50%; object-fit:contain;" />`;
+      }
+      return `<div style="width:${sizePx}px; height:${sizePx}px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1 72%, #475569); border:3px solid #94a3b8; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#0f4c81; font-weight:900; text-align:center; line-height:1.05; box-shadow:0 2px 8px rgba(0,0,0,0.25);"><span style="font-size:15px; letter-spacing:0.4px;">GZ</span><span style="font-size:8px; color:#0f172a; letter-spacing:0.6px;">ENTERPRISES</span><span style="font-size:7px; color:#475569; margin-top:2px;">EST. 2024</span></div>`;
+    }
+
+    function renderHeaderLogo() {
+      const box = document.getElementById('headerLogoPreview');
+      if (box) box.innerHTML = getBusinessLogoHtml(104);
+    }
+
+    document.getElementById('logoFileInput')?.addEventListener('change', function (e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          if (window.localStorage) window.localStorage.setItem('gz_business_logo', evt.target.result);
+          renderHeaderLogo();
+          alert('GZ Enterprises logo saved!');
+        } catch (err) { alert('Logo image is too large to store locally.'); }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob(['\uFEFF' + content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function xmlEsc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function fmtNumPlain(n) { return Number(n || 0).toFixed(2); }
+
+    function buildThankYouMessage(trip) {
+      return [
+        `Assalam-o-Alaikum ${trip.client || 'Valued Client'},`,
+        `Thank you for travelling with GZ Enterprises (${GZ_ADDRESS_LINE}). Your ride is complete! Please save our number as GZ Enterprises.`,
+        `Date: ${formatDisplayDate(trip.date || '')}`,
+        `Vehicle: ${normalizeVehicleName(trip.vehicle)}`,
+        `Route: ${trip.route || '-'}`,
+        `We look forward to serving you again.`
+      ].join('\n');
+    }
+
+    function buildVoucherWhatsAppText(trip, voucherNo) {
+      return [
+        `*GZ ENTERPRISES — TRAVELLING VOUCHER*`,
+        `${GZ_ADDRESS_LINE}`,
+        `Contact: ${GZ_PHONE_LINE}`,
+        `Google Maps: ${GZ_MAPS_URL}`,
+        `Voucher #: ${voucherNo}`,
+        `Date: ${formatDisplayDate(trip.date || '')}`, `Passenger / Client: ${trip.client || '-'}`,
+        `Contact No.: ${formatClientCell(trip.clientCell) || '-'}`, `Vehicle: ${normalizeVehicleName(trip.vehicle)}`,
+        `Driver: ${trip.driver || '-'}`, `Route: ${trip.route || '-'}`, `Distance: ${Number(trip.km) || 0} km`,
+        `Authority: ${trip.authority || '-'}`, `Managed By: ${trip.partner || '-'}`,
+        `Thank you for travelling with GZ Enterprises. Your ride is complete! Please save our number as GZ Enterprises.`,
+        trip.notes ? `Remarks: ${trip.notes}` : ''
+      ].filter(Boolean).join('\n');
+    }
+
+    function buildCenteredPrintHeader(statementTitle, rightMetaHtml) {
+      return `
+        <div class="print-doc-header">
+          <div class="print-top-row">
+            <div class="print-logo-left">${getBusinessLogoHtml(96)}</div>
+            <div class="print-center-brand">
+              <div style="font-size:1.35rem; font-weight:900; color:#0f4c81; letter-spacing:0.6px; margin-top:4px;">GZ ENTERPRISES</div>
+              <div class="print-center-title">${escapeHtml(statementTitle)}</div>
+            </div>
+          </div>
+          <div class="print-sub-row">
+            <div>
+              <div>${escapeHtml(GZ_ADDRESS_LINE)}</div>
+              <div>Tel: <strong>${escapeHtml(GZ_PHONE_LINE)}</strong> &bull; <a href="${GZ_MAPS_URL}" target="_blank" rel="noopener noreferrer" style="color:#0f4c81;">Google Maps</a></div>
+            </div>
+            <div class="print-meta">${rightMetaHtml}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateSmsLink() {
+      const linkEl = document.getElementById('btnRcmSendSms');
+      if (linkEl) linkEl.href = buildSmsHref(document.getElementById('rcmPhone')?.value || '', document.getElementById('rcmMessage')?.value || '');
+    }
+
+    function openRideCompleteModal(trip) {
+      activeCompletionTrip = trip;
+      const modal = document.getElementById('rideCompleteModal');
+      if (!modal) return;
+      document.getElementById('rcmTripMeta').textContent = `${trip.client || 'Client'} • ${trip.route || ''} • ${formatDisplayDate(trip.date || '')}`;
+      document.getElementById('rcmPhone').value = formatClientCell(trip.clientCell || '');
+      document.getElementById('rcmMessage').value = buildThankYouMessage(trip);
+      updateSmsLink();
+      modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeRideCompleteModal() {
+      const modal = document.getElementById('rideCompleteModal');
+      if (!modal) return;
+      modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true');
+    }
+
+    function openTravellingVoucher(trip) {
+      if (!trip) return;
+      const voucherNo = `GZV-${String(trip.id || Date.now()).slice(-6)}`;
+      const voucherText = buildVoucherWhatsAppText(trip, voucherNo);
+      const phoneDigits = normalizeWhatsAppPhone(trip.clientCell || '');
+      const waHref = phoneDigits ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(voucherText)}` : `https://wa.me/?text=${encodeURIComponent(voucherText)}`;
+      openPrintSheet(`
+        ${buildCenteredPrintHeader('Travelling Voucher', `<div>Voucher #: <strong>${escapeHtml(voucherNo)}</strong></div><div>Date: <strong>${escapeHtml(formatDisplayDate(trip.date || ''))}</strong></div>`)}
+        <div class="print-grid-2">
+          <div><strong>Passenger / Client:</strong> ${escapeHtml(trip.client || '-')}</div>
+          <div><strong>Contact No.:</strong> ${escapeHtml(formatClientCell(trip.clientCell) || '-')}</div>
+          <div><strong>Vehicle:</strong> ${escapeHtml(normalizeVehicleName(trip.vehicle))}</div>
+          <div><strong>Driver:</strong> ${escapeHtml(trip.driver || '-')}</div>
+          <div><strong>Route / Destination:</strong> ${escapeHtml(trip.route || '-')}</div>
+          <div><strong>Distance:</strong> ${Number(trip.km) || 0} km</div>
+          <div><strong>Authority:</strong> ${escapeHtml(trip.authority || '-')}</div>
+          <div><strong>Managed By:</strong> ${escapeHtml(trip.partner || '-')}</div>
+        </div>
+        <p style="margin-top:12px;font-size:0.9rem;color:#0f172a;">Thank you for travelling with GZ Enterprises. Your ride is complete! Please save our number as GZ Enterprises.</p>
+        ${trip.notes ? `<p style="margin-top:10px;font-size:0.86rem;color:#475569;"><strong>Remarks:</strong> ${escapeHtml(trip.notes)}</p>` : ''}
+      `, { voucherText, waHref });
+    }
+
+    document.getElementById('rcmPhone')?.addEventListener('input', updateSmsLink);
+    document.getElementById('rcmMessage')?.addEventListener('input', updateSmsLink);
+    document.getElementById('btnRcmCopyMsg')?.addEventListener('click', () => navigator.clipboard?.writeText(document.getElementById('rcmMessage')?.value || '').then(() => alert('SMS message copied!')).catch(() => {}));
+    document.getElementById('btnRcmOpenVoucher')?.addEventListener('click', () => { const t = activeCompletionTrip; closeRideCompleteModal(); if (t) openTravellingVoucher(t); });
+    document.getElementById('btnRcmSkipAll')?.addEventListener('click', () => { activeCompletionTrip = null; closeRideCompleteModal(); });
+    document.getElementById('rideCompleteModal')?.addEventListener('click', e => { if (e.target.id === 'rideCompleteModal') { activeCompletionTrip = null; closeRideCompleteModal(); } });
+
+    function exportAccountLedgerExcel(accountTitle, filePrefix, rows) {
+      const sortedRows = [...rows].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      let totalCredit = 0, totalDebit = 0;
+      sortedRows.forEach(r => { totalCredit += Number(r.credit) || 0; totalDebit += Number(r.debit) || 0; });
+      const netBalance = totalCredit - totalDebit;
+      const displayPeriod = formatDisplayMonth(document.getElementById('filterMonth')?.value || '');
+      const todayDMY = getTodayDMY();
+      const dataRowsXml = sortedRows.length
+        ? sortedRows.map(row => `<Row><Cell><Data ss:Type="String">${xmlEsc(formatDisplayDate(row.date || ''))}</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(String(row.desc || '').replace(/\s+—\s+|\s+\|\s+/g, ' | '))}</Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(row.debit)}</Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(row.credit)}</Data></Cell></Row>`).join('')
+        : `<Row><Cell><Data ss:Type="String">${xmlEsc(todayDMY)}</Data></Cell><Cell><Data ss:Type="String">No ledger entries found</Data></Cell><Cell><Data ss:Type="Number">0.00</Data></Cell><Cell><Data ss:Type="Number">0.00</Data></Cell></Row>`;
+      const xmlSheet = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Ledger Statement"><Table><Column ss:Width="85"/><Column ss:Width="360"/><Column ss:Width="95"/><Column ss:Width="95"/><Row><Cell><Data ss:Type="String">GZ ENTERPRISES — Ledger Statement</Data></Cell><Cell><Data ss:Type="String">Account Title: ${xmlEsc(accountTitle)}</Data></Cell><Cell><Data ss:Type="String">Period: ${xmlEsc(displayPeriod)}</Data></Cell><Cell><Data ss:Type="String">Date: ${xmlEsc(todayDMY)}</Data></Cell></Row><Row><Cell><Data ss:Type="String">Date</Data></Cell><Cell><Data ss:Type="String">Description</Data></Cell><Cell><Data ss:Type="String">Debit</Data></Cell><Cell><Data ss:Type="String">Credit</Data></Cell></Row>${dataRowsXml}<Row><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="String">Total</Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(totalDebit)}</Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(totalCredit)}</Data></Cell></Row><Row><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="String">Net Balance (Credit - Debit)</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(netBalance)}</Data></Cell></Row></Table></Worksheet></Workbook>`;
+      triggerDownload(xmlSheet, `${filePrefix}_Ledger_${String(displayPeriod).replace(/[^a-zA-Z0-9_-]+/g, '_')}_${todayDMY}.xls`, 'application/vnd.ms-excel;charset=utf-8;');
+    }
+
+    function openPrintSheet(htmlContent, voucherOptions = null) {
+      const view = document.getElementById('printStatementView');
+      const body = document.getElementById('printStatementBody');
+      const waBtn = document.getElementById('btnSendVoucherWhatsApp');
+      const copyBtn = document.getElementById('btnCopyVoucherText');
+      if (!view || !body) return;
+      body.innerHTML = htmlContent;
+      if (voucherOptions?.waHref) {
+        activeVoucherText = voucherOptions.voucherText || '';
+        if (waBtn) { waBtn.href = voucherOptions.waHref; waBtn.style.display = 'inline-flex'; }
+        if (copyBtn) copyBtn.style.display = 'inline-flex';
+      } else {
+        activeVoucherText = '';
+        if (waBtn) { waBtn.removeAttribute('href'); waBtn.style.display = 'none'; }
+        if (copyBtn) copyBtn.style.display = 'none';
+      }
+      view.classList.add('open'); view.setAttribute('aria-hidden', 'false');
+    }
+
+    function closePrintSheet() {
+      const view = document.getElementById('printStatementView');
+      if (!view) return;
+      view.classList.remove('open'); view.setAttribute('aria-hidden', 'true');
+    }
+
+    document.getElementById('btnCopyVoucherText')?.addEventListener('click', () => {
+      if (activeVoucherText) navigator.clipboard?.writeText(activeVoucherText).then(() => alert('Voucher text copied!')).catch(() => {});
+    });
+
+    function printAccountLedgerStatement(accountTitle, rows) {
+      const sorted = [...rows].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      let totalCredit = 0, totalDebit = 0;
+      sorted.forEach(r => { totalCredit += Number(r.credit) || 0; totalDebit += Number(r.debit) || 0; });
+      const netBalance = totalCredit - totalDebit;
+      const period = formatDisplayMonth(document.getElementById('filterMonth')?.value || '');
+      const todayDMY = getTodayDMY();
+      const rowsHtml = sorted.length
+        ? sorted.map(r => `<tr><td>${escapeHtml(formatDisplayDate(r.date || ''))}</td><td>${escapeHtml(r.desc || '')}</td><td style="color:#16a34a;font-weight:600;">${Number(r.credit) ? fmt(r.credit) : '-'}</td><td style="color:#dc2626;font-weight:600;">${Number(r.debit) ? fmt(r.debit) : '-'}</td></tr>`).join('')
+        : `<tr><td colspan="4" style="text-align:center;color:#64748b;">No ledger entries found</td></tr>`;
+      openPrintSheet(`${buildCenteredPrintHeader(`${accountTitle} Statement`, `<div>Period: <strong>${escapeHtml(period)}</strong></div><div>Generated: ${escapeHtml(todayDMY)}</div>`)}<table class="print-table"><thead><tr><th>Date</th><th>Description</th><th>Credit</th><th>Debit</th></tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr class="print-total-row"><td colspan="2">Total</td><td style="color:#16a34a;">${fmt(totalCredit)}</td><td style="color:#dc2626;">${fmt(totalDebit)}</td></tr><tr class="print-total-row"><td colspan="2">Net Balance (Credit &minus; Debit)</td><td colspan="2" style="color:${netBalance >= 0 ? '#16a34a' : '#dc2626'};">${fmt(netBalance)}</td></tr></tfoot></table>`);
+    }
+
+    function printAllTripsStatement() {
+      const monthFilter = filterMonthEl ? filterMonthEl.value : '';
+      const trips = monthFilter ? appData.trips.filter(t => String(t.date || '').startsWith(monthFilter)) : appData.trips;
+      const period = formatDisplayMonth(monthFilter);
+      const todayDMY = getTodayDMY();
+      let sumKm = 0, sumRent = 0, sumAdv = 0, sumExp = 0, sumProfit = 0;
+      const rowsHtml = trips.length ? trips.map(t => {
+        const stops = Array.isArray(t.fuelStops) ? t.fuelStops : [];
+        const fCost = stops.reduce((s, f) => s + (Number(f && f.amount) || 0), 0);
+        const totExp = fCost + (Number(t.toll) || 0) + (Number(t.food) || 0) + (Number(t.carWash) || 0) + (Number(t.misc) || 0);
+        const rent = Number(t.rent) || 0, adv = Number(t.advance) || 0, km = Number(t.km) || 0, prof = rent - totExp;
+        sumKm += km; sumRent += rent; sumAdv += adv; sumExp += totExp; sumProfit += prof;
+        return `<tr><td>${escapeHtml(formatDisplayDate(t.date || ''))}</td><td>${escapeHtml(t.client || '-')}</td><td>${escapeHtml(t.route || '-')}</td><td>${km}</td><td style="text-align:right;">${fmt(rent)}</td><td style="text-align:right;">${fmt(adv)}</td><td style="text-align:right;">${fmt(totExp)}</td><td style="text-align:right;font-weight:700;color:${prof >= 0 ? '#16a34a' : '#dc2626'};">${fmt(prof)}</td></tr>`;
+      }).join('') : `<tr><td colspan="8" style="text-align:center;color:#64748b;">No trips found for this period</td></tr>`;
+      openPrintSheet(`${buildCenteredPrintHeader('All Trips Statement', `<div>Period: <strong>${escapeHtml(period)}</strong></div><div>Generated: ${escapeHtml(todayDMY)}</div>`)}<table class="print-table"><thead><tr><th>Date</th><th>Client</th><th>Route</th><th>KM</th><th style="text-align:right;">Rent</th><th style="text-align:right;">Advance</th><th style="text-align:right;">Expenses</th><th style="text-align:right;">Profit</th></tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr class="print-total-row"><td colspan="3">TOTAL (${trips.length} trips)</td><td>${sumKm}</td><td style="text-align:right;">${fmt(sumRent)}</td><td style="text-align:right;">${fmt(sumAdv)}</td><td style="text-align:right;color:#dc2626;">${fmt(sumExp)}</td><td style="text-align:right;color:${sumProfit >= 0 ? '#16a34a' : '#dc2626'};">${fmt(sumProfit)}</td></tr></tfoot></table>`);
+    }
+
+    function printAllGuestPersonalStatement() {
+      const monthFilter = filterMonthEl ? filterMonthEl.value : '';
+      const allGp = Array.isArray(appData.guestPersonal) ? appData.guestPersonal : [];
+      const list = monthFilter ? allGp.filter(gp => String(gp.date || '').startsWith(monthFilter)) : allGp;
+      const period = formatDisplayMonth(monthFilter);
+      const todayDMY = getTodayDMY();
+      let totalZahid = 0, totalGohar = 0, totalAll = 0;
+      const rowsHtml = list.length ? list.map(gp => {
+        const stops = Array.isArray(gp.fuelStops) ? gp.fuelStops : [];
+        const fCost = stops.reduce((s, f) => s + (Number(f && f.amount) || 0), 0);
+        const other = (Number(gp.toll) || 0) + (Number(gp.food) || 0) + (Number(gp.carWash) || 0) + (Number(gp.misc) || 0);
+        const totExp = fCost + other;
+        totalAll += totExp;
+        if (gp.authority === 'Zahid') totalZahid += totExp; else if (gp.authority === 'Gohar') totalGohar += totExp;
+        return `<tr><td>${escapeHtml(formatDisplayDate(gp.date || ''))}</td><td>${escapeHtml(gp.guestName || '-')}</td><td>${escapeHtml(gp.route || '-')}</td><td>${escapeHtml(gp.authority || '-')}</td><td>${escapeHtml(gp.partner || '-')}</td><td style="text-align:right;">${fmt(fCost)}</td><td style="text-align:right;">${fmt(other)}</td><td style="text-align:right;font-weight:700;color:#dc2626;">${fmt(totExp)}</td></tr>`;
+      }).join('') : `<tr><td colspan="8" style="text-align:center;color:#64748b;">No Guest &amp; Personal entries found for this period</td></tr>`;
+      openPrintSheet(`${buildCenteredPrintHeader('Guest & Personal Usage Log', `<div>Period: <strong>${escapeHtml(period)}</strong></div><div>Generated: ${escapeHtml(todayDMY)}</div>`)}<table class="print-table"><thead><tr><th>Date</th><th>Guest / Purpose</th><th>Route</th><th>Authority</th><th>Managed By</th><th style="text-align:right;">Fuel</th><th style="text-align:right;">Other Exp</th><th style="text-align:right;">Total Exp</th></tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr class="print-total-row"><td colspan="7">Total — Authority: Zahid</td><td style="text-align:right;color:#dc2626;">${fmt(totalZahid)}</td></tr><tr class="print-total-row"><td colspan="7">Total — Authority: Gohar</td><td style="text-align:right;color:#dc2626;">${fmt(totalGohar)}</td></tr><tr class="print-total-row"><td colspan="7">Combined Total (${list.length} entries)</td><td style="text-align:right;color:#dc2626;">${fmt(totalAll)}</td></tr></tfoot></table>`);
+    }
+
+    function printSingleTripStatement(id) {
+      const t = appData.trips.find(item => item && item.id === id);
+      if (!t) return;
+      const stops = Array.isArray(t.fuelStops) ? t.fuelStops : [];
+      const fCost = stops.reduce((s, f) => s + (Number(f && f.amount) || 0), 0);
+      const toll = Number(t.toll) || 0, food = Number(t.food) || 0, wash = Number(t.carWash) || 0, misc = Number(t.misc) || 0;
+      const totalExp = fCost + toll + food + wash + misc, rent = Number(t.rent) || 0, adv = Number(t.advance) || 0;
+      const balanceDue = rent - adv, netProfit = rent - totalExp;
+      const fuelRows = stops.length ? stops.map((f, i) => `<tr><td>Fuel Stop ${i + 1} — ${escapeHtml(normalizeFuelAccount(f.account))} (${Number(f.liters) || 0} L)</td><td style="text-align:right;">${fmt(f.amount)}</td></tr>`).join('') : `<tr><td>Fuel Stops</td><td style="text-align:right;">${fmt(0)}</td></tr>`;
+      openPrintSheet(`${buildCenteredPrintHeader('Single Trip Statement', `<div>Trip Date: <strong>${escapeHtml(formatDisplayDate(t.date || ''))}</strong></div><div>Vehicle: ${escapeHtml(normalizeVehicleName(t.vehicle))}</div>`)}<div class="print-grid-2"><div><strong>Client:</strong> ${escapeHtml(t.client || '-')}</div><div><strong>Client Cell:</strong> ${escapeHtml(formatClientCell(t.clientCell) || '-')}</div><div><strong>Route:</strong> ${escapeHtml(t.route || '-')}</div><div><strong>Driver:</strong> ${escapeHtml(t.driver || '-')}</div><div><strong>Authority / By:</strong> ${escapeHtml((t.authority || '-') + ' / ' + (t.partner || '-'))}</div><div><strong>Distance:</strong> ${Number(t.km) || 0} km</div></div><table class="print-table"><thead><tr><th>Description</th><th style="text-align:right;">Amount</th></tr></thead><tbody><tr><td>Agreed Trip Rent</td><td style="text-align:right;font-weight:700;">${fmt(rent)}</td></tr><tr><td>Advance Received</td><td style="text-align:right;">${fmt(adv)}</td></tr><tr><td>Balance Receivable</td><td style="text-align:right;">${fmt(balanceDue)}</td></tr>${fuelRows}<tr><td>Toll / M-Tag</td><td style="text-align:right;">${fmt(toll)}</td></tr><tr><td>Driver Food &amp; Allowance</td><td style="text-align:right;">${fmt(food)}</td></tr><tr><td>Car Wash</td><td style="text-align:right;">${fmt(wash)}</td></tr><tr><td>Misc Expense</td><td style="text-align:right;">${fmt(misc)}</td></tr><tr class="print-total-row"><td>Total Trip Expenses</td><td style="text-align:right;color:#dc2626;">${fmt(totalExp)}</td></tr><tr class="print-total-row"><td>Net Trip Profit</td><td style="text-align:right;color:${netProfit >= 0 ? '#16a34a' : '#dc2626'};">${fmt(netProfit)}</td></tr></tbody></table>${t.notes ? `<p style="margin-top:12px;font-size:0.86rem;color:#475569;"><strong>Notes:</strong> ${escapeHtml(t.notes)}</p>` : ''}`);
+    }
+
+    document.getElementById('btnPrintAllTrips')?.addEventListener('click', printAllTripsStatement);
+    document.getElementById('btnPrintAllGuestPersonal')?.addEventListener('click', printAllGuestPersonalStatement);
+    document.getElementById('btnPrintKhanEnt')?.addEventListener('click', () => printAccountLedgerStatement('Khan ENT Account', latestKhanEntRows));
+    document.getElementById('btnPrintGohar')?.addEventListener('click', () => printAccountLedgerStatement('Gohar Ali Khan Account', latestGoharRows));
+    document.getElementById('btnExecutePrint')?.addEventListener('click', () => window.print());
+    document.getElementById('btnClosePrintView')?.addEventListener('click', closePrintSheet);
+    document.getElementById('printStatementView')?.addEventListener('click', e => { if (e.target.id === 'printStatementView') closePrintSheet(); });
+    document.getElementById('btnExcelKhanEnt')?.addEventListener('click', () => exportAccountLedgerExcel('Khan ENT Account', 'Khan_ENT_Account', latestKhanEntRows));
+    document.getElementById('btnExcelGohar')?.addEventListener('click', () => exportAccountLedgerExcel('Gohar Ali Khan Account', 'Gohar_Ali_Khan_Account', latestGoharRows));
+
+    function bindOdoPair(startId, endId, kmId) {
+      const sEl = document.getElementById(startId), eEl = document.getElementById(endId), kEl = document.getElementById(kmId);
+      function update() {
+        if (!sEl || !eEl || !kEl) return;
+        const start = Number(sEl.value) || 0, end = Number(eEl.value) || 0;
+        kEl.value = end > start ? end - start : (start > 0 || end > 0 ? 0 : kEl.value);
+      }
+      sEl?.addEventListener('input', update);
+      eEl?.addEventListener('input', update);
+    }
+    bindOdoPair('tOdoStart', 'tOdoEnd', 'tKm');
+    bindOdoPair('gpOdoStart', 'gpOdoEnd', 'gpKm');
+
+    function evaluateExpenseSplit(amount, advance, partner) {
+      const amt = Number(amount) || 0, adv = Number(advance) || 0;
+      if (partner === 'Company Account' && amt > adv) {
+        const exceedAmount = amt - adv;
+        return { exceedAmount, companyCoveredAmount: adv, goharDebit: exceedAmount, companyDebit: adv };
+      }
+      if (partner === 'Company Account') return { exceedAmount: 0, companyCoveredAmount: amt, goharDebit: 0, companyDebit: amt };
+      if (partner === 'Gohar Ali Khan') return { exceedAmount: 0, companyCoveredAmount: 0, goharDebit: amt, companyDebit: 0 };
+      return { exceedAmount: 0, companyCoveredAmount: 0, goharDebit: 0, companyDebit: 0 };
+    }
+
+    function updateExpenseExceedPreview() {
+      const preview = document.getElementById('expenseExceedPreview');
+      if (!preview) return;
+      const amt = Number(document.getElementById('eAmount')?.value) || 0;
+      const adv = Number(document.getElementById('eAdvance')?.value) || 0;
+      const partner = document.getElementById('ePartner')?.value || '';
+      const split = evaluateExpenseSplit(amt, adv, partner);
+      if (split.exceedAmount > 0) {
+        preview.style.display = 'block';
+        preview.innerHTML = `<strong>Exceed Amount Debited to Gohar Ali Khan Account: ${fmt(split.exceedAmount)}</strong> — Amount (${fmt(amt)}) exceeds Advance / Received (${fmt(adv)}) under Company Account${split.companyCoveredAmount > 0 ? ` (covered portion ${fmt(split.companyCoveredAmount)} debited to Khan ENT Account)` : ''}.`;
+      } else { preview.style.display = 'none'; preview.innerHTML = ''; }
+    }
+
+    function getFormTotalTripExpense() {
+      let fuelTotal = 0;
+      document.querySelectorAll('#fuelStopsContainer .fuel-row').forEach(r => { fuelTotal += Number(r.querySelector('.f-amount')?.value) || 0; });
+      return fuelTotal + (Number(document.getElementById('tToll').value) || 0) + (Number(document.getElementById('tFood').value) || 0) + (Number(document.getElementById('tCarWash').value) || 0) + (Number(document.getElementById('tMisc').value) || 0);
+    }
+
+    function getFormNonCreditTripExpense() {
+      let cashFuelTotal = 0;
+      document.querySelectorAll('#fuelStopsContainer .fuel-row').forEach(r => {
+        if ((r.querySelector('.f-account')?.value || 'Cash Fuel') === 'Cash Fuel') cashFuelTotal += Number(r.querySelector('.f-amount')?.value) || 0;
+      });
+      return cashFuelTotal + (Number(document.getElementById('tToll').value) || 0) + (Number(document.getElementById('tFood').value) || 0) + (Number(document.getElementById('tCarWash').value) || 0) + (Number(document.getElementById('tMisc').value) || 0);
+    }
+
+    function evaluateTripConditions(authority, advance, partner, nonCreditExp, rent, totalTripExp) {
+      const messages = [], numRent = Number(rent) || 0, numAdv = Number(advance) || 0, tripMargin = numRent - (Number(totalTripExp) || 0);
+      let goharZeroAdvNonCreditPaid = 0;
+      if (authority === 'Zahid' && numAdv === 0 && partner === 'Gohar Ali Khan') {
+        goharZeroAdvNonCreditPaid = nonCreditExp;
+        messages.push(`<strong>Trip Expenses Paid by Gohar (Excl. Pump Fuel): ${fmt(goharZeroAdvNonCreditPaid)}</strong> — Authority is Zahid, Advance is 0, and Paid/Managed By is Gohar Ali Khan.`);
+      }
+      let zahidExceedPaidByGohar = 0;
+      if (authority !== 'Gohar' && (partner === 'Zahid Mahmood' || partner === 'Company Account') && nonCreditExp > numAdv) {
+        zahidExceedPaidByGohar = nonCreditExp - numAdv;
+        messages.push(`<strong>Exceed Amount Paid by Gohar: ${fmt(zahidExceedPaidByGohar)}</strong> — Non-credit trip expenses (${fmt(nonCreditExp)}) exceed Advance (${fmt(numAdv)}).`);
+      }
+      const zahidTripProfit = (authority === 'Zahid') ? tripMargin : 0;
+      let goharTripProfit = 0;
+      if (authority === 'Gohar' && (partner === 'Gohar Ali Khan' || partner === 'Company Account')) goharTripProfit = tripMargin;
+      if (authority === 'Gohar' && partner === 'Zahid Mahmood') goharTripProfit = numRent + numAdv - (Number(totalTripExp) || 0);
+      return { goharZeroAdvNonCreditPaid, zahidExceedPaidByGohar, totalGoharSpecialPaid: goharZeroAdvNonCreditPaid + zahidExceedPaidByGohar, zahidTripProfit, goharTripProfit, messages };
+    }
+
+    function updateTripExceedPreview() {
+      const preview = document.getElementById('tripExceedPreview');
+      if (!preview) return;
+      const res = evaluateTripConditions(document.getElementById('tAuthority').value, Number(document.getElementById('tAdvance').value) || 0, document.getElementById('tPartner').value, getFormNonCreditTripExpense(), Number(document.getElementById('tRent').value) || 0, getFormTotalTripExpense());
+      if (res.messages.length) { preview.style.display = 'block'; preview.innerHTML = res.messages.join('<br>'); }
+      else { preview.style.display = 'none'; preview.innerHTML = ''; }
+    }
+
+    document.getElementById('khanOpeningForm')?.addEventListener('submit', function (e) {
+      e.preventDefault();
+      appData.khanEntOpening = {
+        date: document.getElementById('koDate').value || getTodayISO(),
+        side: document.getElementById('koSide').value === 'debit' ? 'debit' : 'credit',
+        amount: Number(document.getElementById('koAmount').value) || 0,
+        desc: (document.getElementById('koDesc').value || '').trim() || 'Prior / Opening amount'
+      };
+      saveData(); populateKhanOpeningForm(); populatePartnerPriorForm();
+      alert('Prior / opening amount saved!');
+    });
+
+    document.getElementById('btnClearKhanOpening')?.addEventListener('click', function () {
+      if (confirm('Clear the prior / opening amount and prior received entries?')) {
+        appData.khanEntOpening = null; appData.partnerPriorReceipts = [];
+        document.getElementById('khanOpeningForm')?.reset();
+        document.getElementById('koDate').value = getTodayISO();
+        document.getElementById('koAmount').value = '97000';
+        saveData(); populateKhanOpeningForm(); populatePartnerPriorForm();
+      }
+    });
+
+    const ppAmountInputEl = document.getElementById('ppAmount');
+    ppAmountInputEl?.addEventListener('input', updatePartnerPriorRemainingPreview);
+
+    document.getElementById('partnerPriorForm')?.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const amt = Number(document.getElementById('ppAmount').value) || 0;
+      const currentRemaining = getRemainingPriorBalance();
+      if (amt <= 0) return alert('Please enter a valid received amount.');
+      if (currentRemaining <= 0) return alert('Prior / opening amount is already 0.');
+      if (amt > currentRemaining) return alert(`Amount (${fmt(amt)}) cannot exceed remaining prior amount (${fmt(currentRemaining)}).`);
+      if (!Array.isArray(appData.partnerPriorReceipts)) appData.partnerPriorReceipts = [];
+      appData.partnerPriorReceipts.unshift({
+        id: Date.now(), date: document.getElementById('ppDate').value || getTodayISO(),
+        partner: document.getElementById('ppPartner').value || 'Gohar Ali Khan', amount: amt,
+        deductKhanEnt: document.getElementById('ppDeductKhanEnt').value === 'yes' ? 'yes' : 'no',
+        desc: (document.getElementById('ppDesc').value || '').trim() || 'Prior amount received'
+      });
+      saveData();
+      if (ppAmountInputEl) ppAmountInputEl.value = '';
+      document.getElementById('ppDesc').value = '';
+      populateKhanOpeningForm(); populatePartnerPriorForm();
+      alert(`Recorded ${fmt(amt)} received! Remaining prior amount is now ${fmt(getRemainingPriorBalance())}.`);
+    });
+
+    const priorReceiptsTableBody = document.querySelector('#priorReceiptsTable tbody');
+    priorReceiptsTableBody?.addEventListener('click', function (e) {
+      let node = e.target;
+      while (node && node !== priorReceiptsTableBody) {
+        if (node.classList?.contains('btn-del-pp')) {
+          const id = Number(node.getAttribute('data-id'));
+          if (confirm('Delete this received entry and restore its amount?')) {
+            appData.partnerPriorReceipts = (appData.partnerPriorReceipts || []).filter(r => r.id !== id);
+            saveData(); populateKhanOpeningForm(); populatePartnerPriorForm();
+          }
+          return;
+        }
+        node = node.parentNode;
+      }
+    });
+
+    const emergencyProfitFormEl = document.getElementById('emergencyProfitForm');
+    if (emergencyProfitFormEl) {
+      emergencyProfitFormEl.addEventListener('input', updateEmergencyProfitPreview);
+      emergencyProfitFormEl.addEventListener('change', updateEmergencyProfitPreview);
+      emergencyProfitFormEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const partner = document.getElementById('epPartner').value, amount = Number(document.getElementById('epAmount').value) || 0;
+        if (amount <= 0) return alert('Please enter a valid emergency amount.');
+        if (!Array.isArray(appData.emergencyProfit)) appData.emergencyProfit = [];
+        appData.emergencyProfit.unshift({
+          id: Date.now(), date: document.getElementById('epDate').value || getTodayISO(), partner, amount,
+          paidFrom: document.getElementById('epPaidFrom').value, mode: document.getElementById('epMode').value,
+          reason: document.getElementById('epReason').value.trim()
+        });
+        saveData(); emergencyProfitFormEl.reset();
+        document.getElementById('epDate').value = getTodayISO();
+        updateEmergencyProfitPreview();
+        alert(`Emergency profit amount (${fmt(amount)}) recorded for ${partner}!`);
+      });
+    }
+
+    const tripFormEl = document.getElementById('tripForm');
+    if (tripFormEl) {
+      tripFormEl.addEventListener('input', updateTripExceedPreview);
+      tripFormEl.addEventListener('change', updateTripExceedPreview);
+    }
+
+    function buildFuelRowElement(account = PUMP_CHAUDHARY, liters = '', amount = '', onRemoveCallback = null) {
+      const normalizedAcc = normalizeFuelAccount(account);
+      const row = document.createElement('div');
+      row.className = 'fuel-row';
+      row.innerHTML = `<div class="form-group"><label>Fuel Account / Pump</label><select class="f-account"><option value="${PUMP_CHAUDHARY}" ${normalizedAcc === PUMP_CHAUDHARY ? 'selected' : ''}>${PUMP_CHAUDHARY} (Credit)</option><option value="${PUMP_SHAHEEN}" ${normalizedAcc === PUMP_SHAHEEN ? 'selected' : ''}>${PUMP_SHAHEEN} (Credit)</option><option value="${PUMP_BISMILLAH_ROHRI}" ${normalizedAcc === PUMP_BISMILLAH_ROHRI ? 'selected' : ''}>${PUMP_BISMILLAH_ROHRI}</option><option value="Cash Fuel" ${normalizedAcc === 'Cash Fuel' ? 'selected' : ''}>Cash / Highway Pump</option></select></div><div class="form-group"><label>Liters</label><input type="number" step="0.01" class="f-liters" placeholder="0.0" value="${liters}" /></div><div class="form-group"><label>Amount (Rs)</label><input type="number" class="f-amount" placeholder="0" value="${amount}" /></div><button type="button" class="btn btn-danger btn-remove-fuel">X</button>`;
+      row.querySelector('.btn-remove-fuel').addEventListener('click', () => { row.remove(); if (typeof onRemoveCallback === 'function') onRemoveCallback(); });
+      return row;
+    }
+
+    function addFuelRow(account = PUMP_CHAUDHARY, liters = '', amount = '') {
+      document.getElementById('fuelStopsContainer')?.appendChild(buildFuelRowElement(account, liters, amount, updateTripExceedPreview));
+      updateTripExceedPreview();
+    }
+    function addGpFuelRow(account = PUMP_CHAUDHARY, liters = '', amount = '') {
+      document.getElementById('gpFuelStopsContainer')?.appendChild(buildFuelRowElement(account, liters, amount, null));
+    }
+
+    function resetTripFormState() {
+      if (!tripFormEl) return;
+      const keepPrompt = Boolean(document.getElementById('tPromptAfterSave')?.checked);
+      tripFormEl.reset();
+      const promptCb = document.getElementById('tPromptAfterSave');
+      if (promptCb) promptCb.checked = keepPrompt;
+      document.getElementById('tEditId').value = '';
+      document.getElementById('tDate').value = getTodayISO();
+      const dcEl = document.getElementById('tDriverCell'); if (dcEl) dcEl.value = '';
+      const dtEl = document.getElementById('tDutyStartTime'); if (dtEl) dtEl.value = '';
+      const refEl = document.getElementById('tReferenceOf'); if (refEl) refEl.value = '';
+      ensureSingleYarisOption(document.getElementById('tVehicle'));
+      if (tClientCellEl) tClientCellEl.value = '';
+      document.getElementById('tKm').value = 0;
+      document.getElementById('tripFormTitle').textContent = 'Record New Rental Trip';
+      document.getElementById('btnSaveTrip').textContent = 'Save Trip Record';
+      const editBanner = document.getElementById('editTripBanner');
+      if (editBanner) editBanner.style.display = 'none';
+      document.getElementById('fuelStopsContainer').innerHTML = '';
+      addFuelRow(); updateTripExceedPreview();
+    }
+
+    function startEditTrip(id) {
+      const trip = appData.trips.find(t => t && t.id === id);
+      if (!trip) return;
+      activateTab('trips');
+      document.getElementById('tEditId').value = trip.id;
+      document.getElementById('tDate').value = trip.date || getTodayISO();
+      const dtEl = document.getElementById('tDutyStartTime'); if (dtEl) dtEl.value = trip.dutyStartTime || '';
+      ensureSingleYarisOption(document.getElementById('tVehicle'), trip.vehicle);
+      document.getElementById('tClient').value = trip.client || '';
+      if (tClientCellEl) tClientCellEl.value = formatClientCell(trip.clientCell);
+      document.getElementById('tAuthority').value = trip.authority || 'Zahid';
+      document.getElementById('tRoute').value = trip.route || '';
+      document.getElementById('tDriver').value = trip.driver || '';
+      const dcEl = document.getElementById('tDriverCell'); if (dcEl) dcEl.value = formatClientCell(trip.driverCell);
+      const refEl = document.getElementById('tReferenceOf'); if (refEl) refEl.value = trip.referenceOf || '';
+      document.getElementById('tOdoStart').value = trip.odoStart || '';
+      document.getElementById('tOdoEnd').value = trip.odoEnd || '';
+      document.getElementById('tKm').value = Number(trip.km) || 0;
+      document.getElementById('tRent').value = Number(trip.rent) || 0;
+      document.getElementById('tAdvance').value = Number(trip.advance) || 0;
+      const partnerSelect = document.getElementById('tPartner');
+      partnerSelect.value = Array.from(partnerSelect.options).some(o => o.value === trip.partner) ? trip.partner : 'Gohar Ali Khan';
+      document.getElementById('tToll').value = Number(trip.toll) || 0;
+      document.getElementById('tFood').value = Number(trip.food) || 0;
+      document.getElementById('tCarWash').value = Number(trip.carWash) || 0;
+      document.getElementById('tMisc').value = Number(trip.misc) || 0;
+      document.getElementById('tNotes').value = trip.notes || '';
+      const fuelContainer = document.getElementById('fuelStopsContainer');
+      fuelContainer.innerHTML = '';
+      const stops = Array.isArray(trip.fuelStops) ? trip.fuelStops : [];
+      if (stops.length) stops.forEach(f => addFuelRow(f.account || PUMP_CHAUDHARY, f.liters || '', f.amount || ''));
+      else addFuelRow();
+      document.getElementById('tripFormTitle').textContent = 'Edit Rental Trip Record';
+      document.getElementById('btnSaveTrip').textContent = 'Update Trip Record';
+      const editBanner = document.getElementById('editTripBanner');
+      if (editBanner) {
+        document.getElementById('editTripBannerText').textContent = `Editing Trip: ${formatDisplayDate(trip.date || '')} — ${trip.client || ''} (${trip.route || ''})`;
+        editBanner.style.display = 'flex';
+      }
+      updateTripExceedPreview(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function exportSingleTripExcel(id) {
+      const t = appData.trips.find(item => item && item.id === id);
+      if (!t) return;
+      const stops = Array.isArray(t.fuelStops) ? t.fuelStops : [];
+      const fCost = stops.reduce((s, f) => s + (Number(f && f.amount) || 0), 0);
+      const toll = Number(t.toll) || 0, food = Number(t.food) || 0, wash = Number(t.carWash) || 0, misc = Number(t.misc) || 0;
+      const totalExp = fCost + toll + food + wash + misc, rent = Number(t.rent) || 0, adv = Number(t.advance) || 0;
+      const displayTripDate = formatDisplayDate(t.date || '');
+      const fuelRowsXml = stops.length ? stops.map((f, idx) => `<Row><Cell><Data ss:Type="String">Fuel Stop ${idx + 1}</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(normalizeFuelAccount(f.account))} (${Number(f.liters) || 0} L)</Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(f.amount)}</Data></Cell></Row>`).join('') : `<Row><Cell><Data ss:Type="String">Fuel Stops</Data></Cell><Cell><Data ss:Type="String">No fuel stops recorded</Data></Cell><Cell><Data ss:Type="Number">0.00</Data></Cell></Row>`;
+      const xmlTrip = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Trip Record"><Table><Column ss:Width="150"/><Column ss:Width="260"/><Column ss:Width="110"/><Row><Cell><Data ss:Type="String">GZ ENTERPRISES</Data></Cell><Cell><Data ss:Type="String">Trip Record Summary</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(displayTripDate)}</Data></Cell></Row><Row><Cell><Data ss:Type="String">Field</Data></Cell><Cell><Data ss:Type="String">Details</Data></Cell><Cell><Data ss:Type="String">Value</Data></Cell></Row><Row><Cell><Data ss:Type="String">Trip Date</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(displayTripDate)}</Data></Cell><Cell><Data ss:Type="String"></Data></Cell></Row><Row><Cell><Data ss:Type="String">Duty Start Time</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(formatTime12h(t.dutyStartTime) || '-')}</Data></Cell><Cell><Data ss:Type="String"></Data></Cell></Row><Row><Cell><Data ss:Type="String">Vehicle</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(normalizeVehicleName(t.vehicle))}</Data></Cell><Cell><Data ss:Type="String"></Data></Cell></Row><Row><Cell><Data ss:Type="String">Client</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(t.client || '')}</Data></Cell><Cell><Data ss:Type="String"></Data></Cell></Row><Row><Cell><Data ss:Type="String">Client Cell No.</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(formatClientCell(t.clientCell))}</Data></Cell><Cell><Data ss:Type="String"></Data></Cell></Row><Row><Cell><Data ss:Type="String">Route</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(t.route || '')}</Data></Cell><Cell><Data ss:Type="String"></Data></Cell></Row><Row><Cell><Data ss:Type="String">Driver</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(t.driver || '-')}</Data></Cell><Cell><Data ss:Type="String"></Data></Cell></Row><Row><Cell><Data ss:Type="String">Driver Cell No.</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(formatClientCell(t.driverCell) || '-')}</Data></Cell><Cell><Data ss:Type="String"></Data></Cell></Row><Row><Cell><Data ss:Type="String">With Reference Of</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(t.referenceOf || '-')}</Data></Cell><Cell><Data ss:Type="String"></Data></Cell></Row><Row><Cell><Data ss:Type="String">Total KM</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">${Number(t.km) || 0}</Data></Cell></Row><Row><Cell><Data ss:Type="String">Authority / By</Data></Cell><Cell><Data ss:Type="String">${xmlEsc((t.authority || '-') + ' / ' + (t.partner || '-'))}</Data></Cell><Cell><Data ss:Type="String"></Data></Cell></Row><Row><Cell><Data ss:Type="String">Notes</Data></Cell><Cell><Data ss:Type="String">${xmlEsc(t.notes || '-')}</Data></Cell><Cell><Data ss:Type="String"></Data></Cell></Row>${fuelRowsXml}<Row><Cell><Data ss:Type="String">Agreed Trip Rent</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(rent)}</Data></Cell></Row><Row><Cell><Data ss:Type="String">Advance Received</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(adv)}</Data></Cell></Row><Row><Cell><Data ss:Type="String">Balance Receivable</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(rent - adv)}</Data></Cell></Row><Row><Cell><Data ss:Type="String">Fuel Expense</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(fCost)}</Data></Cell></Row><Row><Cell><Data ss:Type="String">Toll / M-Tag</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(toll)}</Data></Cell></Row><Row><Cell><Data ss:Type="String">Driver Food</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(food)}</Data></Cell></Row><Row><Cell><Data ss:Type="String">Car Wash</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(wash)}</Data></Cell></Row><Row><Cell><Data ss:Type="String">Misc Expense</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(misc)}</Data></Cell></Row><Row><Cell><Data ss:Type="String">Total Trip Expenses</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(totalExp)}</Data></Cell></Row><Row><Cell><Data ss:Type="String">Net Trip Profit</Data></Cell><Cell><Data ss:Type="String"></Data></Cell><Cell><Data ss:Type="Number">${fmtNumPlain(rent - totalExp)}</Data></Cell></Row></Table></Worksheet></Workbook>`;
+      triggerDownload(xmlTrip, `GZ_Trip_${String(displayTripDate || getTodayDMY()).replace(/[^0-9-]+/g, '')}_${String(t.client || 'Trip').replace(/[^a-zA-Z0-9_-]+/g, '_')}.xls`, 'application/vnd.ms-excel;charset=utf-8;');
+    }
+
+    document.getElementById('btnCancelEditTrip')?.addEventListener('click', resetTripFormState);
+    document.getElementById('btnAddFuelRow')?.addEventListener('click', () => addFuelRow());
+    document.getElementById('btnAddGpFuelRow')?.addEventListener('click', () => addGpFuelRow());
+    addFuelRow(); addGpFuelRow();
+
+    if (tripFormEl) {
+      tripFormEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const fuelStops = [];
+        document.querySelectorAll('#fuelStopsContainer .fuel-row').forEach(r => {
+          const amount = Number(r.querySelector('.f-amount').value) || 0;
+          if (amount > 0) fuelStops.push({ account: normalizeFuelAccount(r.querySelector('.f-account').value), liters: Number(r.querySelector('.f-liters').value) || 0, amount });
+        });
+        const editId = document.getElementById('tEditId').value ? Number(document.getElementById('tEditId').value) : null;
+        const clientName = document.getElementById('tClient').value.trim();
+        const clientCell = formatClientCell(tClientCellEl ? tClientCellEl.value : '');
+        const showPrompt = Boolean(document.getElementById('tPromptAfterSave')?.checked);
+        const tripPayload = {
+          id: editId || Date.now(), date: document.getElementById('tDate').value || getTodayISO(),
+          dutyStartTime: document.getElementById('tDutyStartTime')?.value || '',
+          vehicle: normalizeVehicleName(document.getElementById('tVehicle').value), client: clientName, clientCell,
+          authority: document.getElementById('tAuthority').value, route: document.getElementById('tRoute').value.trim(),
+          driver: document.getElementById('tDriver').value.trim(),
+          driverCell: formatClientCell(document.getElementById('tDriverCell')?.value || ''),
+          referenceOf: (document.getElementById('tReferenceOf')?.value || '').trim(),
+          odoStart: Number(document.getElementById('tOdoStart').value) || 0,
+          odoEnd: Number(document.getElementById('tOdoEnd').value) || 0, km: Number(document.getElementById('tKm').value) || 0,
+          rent: Number(document.getElementById('tRent').value) || 0, advance: Number(document.getElementById('tAdvance').value) || 0,
+          partner: document.getElementById('tPartner').value, fuelStops,
+          toll: Number(document.getElementById('tToll').value) || 0, food: Number(document.getElementById('tFood').value) || 0,
+          carWash: Number(document.getElementById('tCarWash').value) || 0, misc: Number(document.getElementById('tMisc').value) || 0,
+          notes: document.getElementById('tNotes').value.trim()
+        };
+        upsertClientDirectory(clientName, clientCell);
+        if (editId) {
+          const idx = appData.trips.findIndex(t => t && t.id === editId);
+          if (idx !== -1) appData.trips[idx] = tripPayload; else appData.trips.unshift(tripPayload);
+          saveData(); resetTripFormState(); activateTab('ledger');
+        } else {
+          appData.trips.unshift(tripPayload); saveData(); resetTripFormState();
+        }
+        if (showPrompt) openRideCompleteModal(tripPayload);
+      });
+    }
+
+    const guestPersonalFormEl = document.getElementById('guestPersonalForm');
+    guestPersonalFormEl?.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const fuelStops = [];
+      document.querySelectorAll('#gpFuelStopsContainer .fuel-row').forEach(r => {
+        const amount = Number(r.querySelector('.f-amount').value) || 0;
+        if (amount > 0) fuelStops.push({ account: normalizeFuelAccount(r.querySelector('.f-account').value), liters: Number(r.querySelector('.f-liters').value) || 0, amount });
+      });
+      if (!Array.isArray(appData.guestPersonal)) appData.guestPersonal = [];
+      appData.guestPersonal.unshift({
+        id: Date.now(), date: document.getElementById('gpDate').value || getTodayISO(),
+        vehicle: normalizeVehicleName(document.getElementById('gpVehicle').value), guestName: document.getElementById('gpGuestName').value.trim(),
+        authority: document.getElementById('gpAuthority').value, route: document.getElementById('gpRoute').value.trim(),
+        driver: document.getElementById('gpDriver').value.trim(), odoStart: Number(document.getElementById('gpOdoStart').value) || 0,
+        odoEnd: Number(document.getElementById('gpOdoEnd').value) || 0, km: Number(document.getElementById('gpKm').value) || 0,
+        partner: document.getElementById('gpPartner').value, fuelStops,
+        toll: Number(document.getElementById('gpToll').value) || 0, food: Number(document.getElementById('gpFood').value) || 0,
+        carWash: Number(document.getElementById('gpCarWash').value) || 0, misc: Number(document.getElementById('gpMisc').value) || 0,
+        notes: document.getElementById('gpNotes').value.trim()
+      });
+      saveData(); guestPersonalFormEl.reset();
+      document.getElementById('gpDate').value = getTodayISO();
+      ensureSingleYarisOption(document.getElementById('gpVehicle'));
+      document.getElementById('gpKm').value = 0;
+      document.getElementById('gpFuelStopsContainer').innerHTML = '';
+      addGpFuelRow(); alert('Guest & Personal entry saved!');
+    });
+
+    const expenseFormEl = document.getElementById('expenseForm');
+    if (expenseFormEl) {
+      expenseFormEl.addEventListener('input', updateExpenseExceedPreview);
+      expenseFormEl.addEventListener('change', updateExpenseExceedPreview);
+      expenseFormEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        appData.expenses.unshift({
+          id: Date.now(), date: document.getElementById('eDate').value || getTodayISO(),
+          vehicle: normalizeVehicleName(document.getElementById('eVehicle').value), category: document.getElementById('eCategory').value,
+          advance: Number(document.getElementById('eAdvance').value) || 0, amount: Number(document.getElementById('eAmount').value) || 0,
+          partner: document.getElementById('ePartner').value, desc: document.getElementById('eDesc').value.trim()
+        });
+        saveData(); e.target.reset();
+        document.getElementById('eDate').value = getTodayISO();
+        ensureSingleYarisOption(document.getElementById('eVehicle'));
+        document.getElementById('eAdvance').value = 0;
+        updateExpenseExceedPreview(); alert('Expense logged!');
+      });
+    }
+
+    const thirdPartyReceiptFormEl = document.getElementById('thirdPartyReceiptForm');
+    function submitThirdPartyReceipt(targetAccount) {
+      if (!thirdPartyReceiptFormEl || !thirdPartyReceiptFormEl.reportValidity()) return;
+      const amount = Number(document.getElementById('tprAmount').value) || 0;
+      if (amount <= 0) return alert('Please enter a valid received amount.');
+      const creditAccount = targetAccount === 'Gohar Ali Khan Account' ? 'Gohar Ali Khan Account' : 'Khan ENT Account';
+      if (!Array.isArray(appData.thirdPartyReceipts)) appData.thirdPartyReceipts = [];
+      appData.thirdPartyReceipts.unshift({
+        id: Date.now(), date: document.getElementById('tprDate').value || getTodayISO(),
+        partyType: document.getElementById('tprType').value, partyName: document.getElementById('tprPartyName').value.trim(),
+        mode: document.getElementById('tprMode').value, amount, ref: document.getElementById('tprRef').value.trim(), creditAccount
+      });
+      saveData(); thirdPartyReceiptFormEl.reset();
+      const tprDateEl = document.getElementById('tprDate');
+      if (tprDateEl) tprDateEl.value = getTodayISO();
+      alert(`Receipt of ${fmt(amount)} credited to ${creditAccount} & shared with both partners!`);
+    }
+    thirdPartyReceiptFormEl?.addEventListener('submit', e => { e.preventDefault(); submitThirdPartyReceipt('Khan ENT Account'); });
+    document.getElementById('btnCreditGoharReceipt')?.addEventListener('click', () => submitThirdPartyReceipt('Gohar Ali Khan Account'));
+
+    const vendorFuelFormEl = document.getElementById('vendorFuelForm');
+    vendorFuelFormEl?.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!Array.isArray(appData.vendorFuel)) appData.vendorFuel = [];
+      appData.vendorFuel.unshift({
+        id: Date.now(), date: document.getElementById('vfDate').value || getTodayISO(),
+        account: normalizeFuelAccount(document.getElementById('vfAccount').value), vehicle: normalizeVehicleName(document.getElementById('vfVehicle').value),
+        purpose: document.getElementById('vfPurpose').value.trim(), utilizedWhere: document.getElementById('vfUtilizedWhere').value.trim(),
+        liters: Number(document.getElementById('vfLiters').value) || 0, amount: Number(document.getElementById('vfAmount').value) || 0,
+        partner: document.getElementById('vfPartner').value, notes: document.getElementById('vfNotes').value.trim()
+      });
+      saveData(); e.target.reset();
+      document.getElementById('vfDate').value = getTodayISO();
+      ensureSingleYarisOption(document.getElementById('vfVehicle'));
+      alert('Vendor fuel entry saved!');
+    });
+
+    const filterMonthEl = document.getElementById('filterMonth');
+    filterMonthEl?.addEventListener('change', safeRenderAll);
+    document.getElementById('btnAllTime')?.addEventListener('click', () => { if (filterMonthEl) filterMonthEl.value = ''; safeRenderAll(); });
+
+    function bindDeleteHandler(bodyEl, arrKey, label) {
+      bodyEl?.addEventListener('click', function (e) {
+        let node = e.target;
+        while (node && node !== bodyEl) {
+          if (node.classList?.contains('btn-edit-trip')) return startEditTrip(Number(node.getAttribute('data-id')));
+          if (node.classList?.contains('btn-print-trip')) return printSingleTripStatement(Number(node.getAttribute('data-id')));
+          if (node.classList?.contains('btn-excel-trip')) return exportSingleTripExcel(Number(node.getAttribute('data-id')));
+          if (node.classList?.contains('btn-del-trip') || node.classList?.contains('btn-del-ep') || node.classList?.contains('btn-del-gp') || node.classList?.contains('btn-del-exp') || node.classList?.contains('btn-del-tpr') || node.classList?.contains('btn-del-vf')) {
+            const id = Number(node.getAttribute('data-id'));
+            if (confirm(`Delete this ${label}?`)) {
+              if (arrKey === 'trips' && Number(document.getElementById('tEditId').value) === id) resetTripFormState();
+              appData[arrKey] = (appData[arrKey] || []).filter(item => item.id !== id);
+              saveData();
+            }
+            return;
+          }
+          node = node.parentNode;
+        }
+      });
+    }
+
+    const emergencyProfitTableBody = document.querySelector('#emergencyProfitTable tbody');
+    const tripTableBody = document.querySelector('#tripTable tbody');
+    const guestPersonalTableBody = document.querySelector('#guestPersonalTable tbody');
+    const expenseTableBody = document.querySelector('#expenseTable tbody');
+    const thirdPartyReceiptTableBody = document.querySelector('#thirdPartyReceiptTable tbody');
+    const vendorFuelTableBody = document.querySelector('#vendorFuelTable tbody');
+
+    bindDeleteHandler(emergencyProfitTableBody, 'emergencyProfit', 'emergency profit entry');
+    bindDeleteHandler(tripTableBody, 'trips', 'trip record');
+    bindDeleteHandler(guestPersonalTableBody, 'guestPersonal', 'Guest & Personal entry');
+    bindDeleteHandler(expenseTableBody, 'expenses', 'expense record');
+    bindDeleteHandler(thirdPartyReceiptTableBody, 'thirdPartyReceipts', 'third-party receipt entry');
+    bindDeleteHandler(vendorFuelTableBody, 'vendorFuel', 'vendor fuel entry');
+
+    function renderLedgerTable(bodyEl, creditEl, debitEl, netEl, rows, emptyText) {
+      let totalCredit = 0, totalDebit = 0;
+      rows.forEach(r => { totalCredit += Number(r.credit) || 0; totalDebit += Number(r.debit) || 0; });
+      const netBalance = totalCredit - totalDebit;
+      if (bodyEl) {
+        rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        bodyEl.innerHTML = rows.length
+          ? rows.map(row => `<tr><td>${escapeHtml(formatDisplayDate(row.date))}</td><td>${escapeHtml(row.desc)}</td><td style="font-weight:600; color:var(--accent);">${row.credit !== 0 ? fmt(row.credit) : '-'}</td><td style="font-weight:600; color:var(--danger);">${row.debit !== 0 ? fmt(row.debit) : '-'}</td></tr>`).join('')
+          : `<tr><td colspan="4" style="text-align:center;color:var(--muted);">${escapeHtml(emptyText)}</td></tr>`;
+      }
+      if (creditEl) creditEl.textContent = fmt(totalCredit);
+      if (debitEl) debitEl.textContent = fmt(totalDebit);
+      if (netEl) { netEl.textContent = fmt(netBalance); netEl.style.color = netBalance >= 0 ? 'var(--accent)' : 'var(--danger)'; }
+    }
+
+    function renderAll() {
+      renderHeaderLogo();
+      const monthFilter = filterMonthEl ? filterMonthEl.value : '';
+      const filterByMonth = arr => monthFilter ? (arr || []).filter(item => String(item?.date || '').startsWith(monthFilter)) : (arr || []);
+      const trips = filterByMonth(appData.trips);
+      const guestPersonalList = filterByMonth(appData.guestPersonal);
+      const expenses = filterByMonth(appData.expenses);
+      const thirdPartyReceiptsList = filterByMonth(appData.thirdPartyReceipts);
+      const vendorFuelList = filterByMonth(appData.vendorFuel);
+      const emergencyProfitList = filterByMonth(appData.emergencyProfit);
+      const priorReceiptsList = filterByMonth(appData.partnerPriorReceipts);
+
+      let totalRev = 0, totalTripExp = 0, chaudharyTotal = 0, shaheenTotal = 0, bismillahRohriTotal = 0, cashRoadTotal = 0;
+      const khanEntLedgerRows = [], goharLedgerRows = [], bannerEntries = [], vehicleStats = {};
+      const partnerPaidOut = { 'Gohar Ali Khan': 0, 'Zahid Mahmood': 0 };
+
+      const ko = appData.khanEntOpening;
+      if (ko && (Number(ko.amount) || 0) > 0 && (!monthFilter || String(ko.date || '').startsWith(monthFilter))) {
+        const koAmt = Number(ko.amount) || 0;
+        khanEntLedgerRows.push({ date: ko.date || '', desc: `Prior / Opening Balance — ${ko.desc || 'Prior / Opening amount'}`, credit: ko.side === 'debit' ? 0 : koAmt, debit: ko.side === 'debit' ? koAmt : 0 });
+      }
+
+      priorReceiptsList.forEach(r => {
+        if (r && (Number(r.amount) || 0) > 0 && r.deductKhanEnt === 'yes') {
+          khanEntLedgerRows.push({ date: r.date || '', desc: `Prior Amount Received (${r.partner || 'Gohar Ali Khan'}) — ${r.desc || 'Prior balance'}`, credit: 0, debit: Number(r.amount) || 0 });
+        }
+      });
+
+      let totalThirdPartyCredits = 0;
+      thirdPartyReceiptsList.forEach(r => {
+        const rAmt = Number(r?.amount) || 0;
+        if (rAmt <= 0) return;
+        totalThirdPartyCredits += rAmt;
+        const rowEntry = { date: r.date || '', desc: [`${r.partyType || 'Third Party'}: ${r.partyName || ''}`, `[${r.mode || 'Cash'}]`, r.ref || ''].filter(Boolean).join(' — '), credit: rAmt, debit: 0 };
+        if (r.creditAccount === 'Gohar Ali Khan Account') goharLedgerRows.push(rowEntry); else khanEntLedgerRows.push(rowEntry);
+      });
+
+      trips.forEach(t => {
+        if (!t || typeof t !== 'object') return;
+        const stops = Array.isArray(t.fuelStops) ? t.fuelStops : [];
+        let fuelCost = 0, cashFuel = 0, vendorCreditFuel = 0;
+        const creditPumpNames = [];
+        stops.forEach(f => {
+          const amt = Number(f?.amount) || 0, acc = normalizeFuelAccount(f?.account);
+          fuelCost += amt;
+          if (acc === PUMP_CHAUDHARY) { chaudharyTotal += amt; vendorCreditFuel += amt; if (amt > 0 && !creditPumpNames.includes(acc)) creditPumpNames.push(acc); }
+          else if (acc === PUMP_SHAHEEN) { shaheenTotal += amt; vendorCreditFuel += amt; if (amt > 0 && !creditPumpNames.includes(acc)) creditPumpNames.push(acc); }
+          else if (acc === PUMP_BISMILLAH_ROHRI) { bismillahRohriTotal += amt; vendorCreditFuel += amt; if (amt > 0 && !creditPumpNames.includes(acc)) creditPumpNames.push(acc); }
+          else { cashRoadTotal += amt; cashFuel += amt; }
+        });
+        const pumpLabel = creditPumpNames.length ? creditPumpNames.join(' & ') : PUMP_CHAUDHARY;
+        const otherRoad = (Number(t.toll) || 0) + (Number(t.food) || 0) + (Number(t.carWash) || 0) + (Number(t.misc) || 0);
+        cashRoadTotal += otherRoad;
+        const tripCost = fuelCost + otherRoad, nonCreditTripCost = cashFuel + otherRoad, rent = Number(t.rent) || 0, adv = Number(t.advance) || 0;
+        totalRev += rent; totalTripExp += tripCost;
+        const tripLabel = `${t.client || ''} (${t.route || ''}) [Auth: ${t.authority || 'N/A'}]`;
+        const isZahidZeroAdvByGohar = (t.authority === 'Zahid' && adv === 0 && t.partner === 'Gohar Ali Khan');
+
+        if (isZahidZeroAdvByGohar) {
+          if (rent > 0) khanEntLedgerRows.push({ date: t.date || '', desc: `Agreed Trip Rent — ${tripLabel}`, credit: rent, debit: 0 });
+          if (vendorCreditFuel > 0) khanEntLedgerRows.push({ date: t.date || '', desc: `${pumpLabel} — ${tripLabel}`, credit: 0, debit: vendorCreditFuel });
+          if (nonCreditTripCost > 0) goharLedgerRows.push({ date: t.date || '', desc: `Trip Exp (Excl. ${pumpLabel}) — ${tripLabel}`, credit: 0, debit: nonCreditTripCost });
+        } else if (t.authority === 'Zahid' && t.partner === 'Company Account') {
+          if (rent > 0) khanEntLedgerRows.push({ date: t.date || '', desc: `Agreed Trip Rent — ${tripLabel}`, credit: rent, debit: 0 });
+          if (adv > 0) khanEntLedgerRows.push({ date: t.date || '', desc: `Advance Against Trip Rent — ${tripLabel}`, credit: 0, debit: adv });
+          if (vendorCreditFuel > 0) khanEntLedgerRows.push({ date: t.date || '', desc: `${pumpLabel} — ${tripLabel}`, credit: 0, debit: vendorCreditFuel });
+        } else if (t.authority === 'Gohar' && t.partner === 'Gohar Ali Khan') {
+          if (rent > 0) goharLedgerRows.push({ date: t.date || '', desc: `Agreed Trip Rent — ${tripLabel}`, credit: rent, debit: 0 });
+          if (tripCost > 0) goharLedgerRows.push({ date: t.date || '', desc: `Trip Expenses — ${tripLabel}`, credit: 0, debit: tripCost });
+        } else {
+          if (t.authority === 'Zahid' || t.authority === 'Gohar') {
+            if (rent > 0) khanEntLedgerRows.push({ date: t.date || '', desc: `Agreed Trip Rent — ${tripLabel}`, credit: rent, debit: 0 });
+            if (tripCost > 0) khanEntLedgerRows.push({ date: t.date || '', desc: `Trip Expenses — ${tripLabel}`, credit: 0, debit: tripCost });
+          }
+          if (t.partner === 'Company Account') {
+            if (adv > 0) khanEntLedgerRows.push({ date: t.date || '', desc: `Trip Advance Received — ${tripLabel}`, credit: adv, debit: 0 });
+            if (nonCreditTripCost > 0) khanEntLedgerRows.push({ date: t.date || '', desc: `Trip Non-Credit Exp — ${tripLabel}`, credit: 0, debit: nonCreditTripCost });
+          }
+        }
+
+        const cond = evaluateTripConditions(t.authority, adv, t.partner, nonCreditTripCost, rent, tripCost);
+        if (cond.goharZeroAdvNonCreditPaid > 0) bannerEntries.push(`${formatDisplayDate(t.date || '')} (${t.client || ''} - ${t.route || ''}): ${fmt(cond.goharZeroAdvNonCreditPaid)} trip exp debited to Gohar Ali Khan Account`);
+        if (cond.zahidExceedPaidByGohar > 0) {
+          bannerEntries.push(`${formatDisplayDate(t.date || '')} (${t.client || ''} - ${t.route}): ${fmt(cond.zahidExceedPaidByGohar)} exceed paid by Gohar`);
+          goharLedgerRows.push({ date: t.date || '', desc: `Trip Exp Exceed Advance (Excl. ${pumpLabel}) — ${t.client || ''} (${t.route || ''})`, credit: 0, debit: cond.zahidExceedPaidByGohar });
+        }
+        if (t.authority === 'Gohar' && (t.partner === 'Zahid Mahmood' || t.partner === 'Company Account')) {
+          goharLedgerRows.push({ date: t.date || '', desc: `Profit with Gohar — ${t.client || ''} (${t.route || ''})`, credit: cond.goharTripProfit, debit: 0 });
+        }
+        if (cond.totalGoharSpecialPaid > 0) partnerPaidOut['Gohar Ali Khan'] += cond.totalGoharSpecialPaid;
+        if (partnerPaidOut[t.partner] !== undefined && cond.goharZeroAdvNonCreditPaid === 0) partnerPaidOut[t.partner] += nonCreditTripCost;
+
+        const vehName = normalizeVehicleName(t.vehicle);
+        if (!vehicleStats[vehName]) vehicleStats[vehName] = { trips: 0, km: 0, rev: 0, exp: 0 };
+        vehicleStats[vehName].trips += 1; vehicleStats[vehName].km += Number(t.km) || 0; vehicleStats[vehName].rev += rent; vehicleStats[vehName].exp += tripCost;
+      });
+
+      let totalGuestPersonalExp = 0;
+      guestPersonalList.forEach(gp => {
+        if (!gp || typeof gp !== 'object') return;
+        const stops = Array.isArray(gp.fuelStops) ? gp.fuelStops : [];
+        let fuelCost = 0, cashFuel = 0, vendorCreditFuel = 0;
+        const creditPumpNames = [];
+        stops.forEach(f => {
+          const amt = Number(f?.amount) || 0, acc = normalizeFuelAccount(f?.account);
+          fuelCost += amt;
+          if (acc === PUMP_CHAUDHARY) { chaudharyTotal += amt; vendorCreditFuel += amt; if (amt > 0 && !creditPumpNames.includes(acc)) creditPumpNames.push(acc); }
+          else if (acc === PUMP_SHAHEEN) { shaheenTotal += amt; vendorCreditFuel += amt; if (amt > 0 && !creditPumpNames.includes(acc)) creditPumpNames.push(acc); }
+          else if (acc === PUMP_BISMILLAH_ROHRI) { bismillahRohriTotal += amt; vendorCreditFuel += amt; if (amt > 0 && !creditPumpNames.includes(acc)) creditPumpNames.push(acc); }
+          else { cashRoadTotal += amt; cashFuel += amt; }
+        });
+        const pumpLabel = creditPumpNames.length ? creditPumpNames.join(' & ') : PUMP_CHAUDHARY;
+        const otherRoad = (Number(gp.toll) || 0) + (Number(gp.food) || 0) + (Number(gp.carWash) || 0) + (Number(gp.misc) || 0);
+        cashRoadTotal += otherRoad;
+        const gpCost = fuelCost + otherRoad, nonCreditGpCost = cashFuel + otherRoad;
+        totalGuestPersonalExp += gpCost;
+        if (partnerPaidOut[gp.partner] !== undefined) partnerPaidOut[gp.partner] += nonCreditGpCost;
+        const gpLabel = `${gp.guestName || 'Guest/Personal'} (${gp.route || ''}) [Auth: ${gp.authority || 'N/A'}]`;
+        if (gp.partner === 'Company Account') {
+          if (vendorCreditFuel > 0) khanEntLedgerRows.push({ date: gp.date || '', desc: `Guest/Personal ${pumpLabel} — ${gpLabel}`, credit: 0, debit: vendorCreditFuel });
+          if (nonCreditGpCost > 0) khanEntLedgerRows.push({ date: gp.date || '', desc: `Guest/Personal Exp — ${gpLabel}`, credit: 0, debit: nonCreditGpCost });
+        } else if (gp.partner === 'Gohar Ali Khan') {
+          if (vendorCreditFuel > 0) khanEntLedgerRows.push({ date: gp.date || '', desc: `Guest/Personal ${pumpLabel} — ${gpLabel}`, credit: 0, debit: vendorCreditFuel });
+          if (nonCreditGpCost > 0) goharLedgerRows.push({ date: gp.date || '', desc: `Guest/Personal Exp (Excl. ${pumpLabel}) — ${gpLabel}`, credit: 0, debit: nonCreditGpCost });
+        }
+        const vehName = normalizeVehicleName(gp.vehicle);
+        if (!vehicleStats[vehName]) vehicleStats[vehName] = { trips: 0, km: 0, rev: 0, exp: 0 };
+        vehicleStats[vehName].km += Number(gp.km) || 0; vehicleStats[vehName].exp += gpCost;
+      });
+
+      let totalVendorFuel = 0;
+      vendorFuelList.forEach(vf => {
+        if (!vf || typeof vf !== 'object') return;
+        const amt = Number(vf.amount) || 0, acc = normalizeFuelAccount(vf.account);
+        totalVendorFuel += amt;
+        if (acc === PUMP_CHAUDHARY) chaudharyTotal += amt; else if (acc === PUMP_SHAHEEN) shaheenTotal += amt; else if (acc === PUMP_BISMILLAH_ROHRI) bismillahRohriTotal += amt; else cashRoadTotal += amt;
+        if (partnerPaidOut[vf.partner] !== undefined) partnerPaidOut[vf.partner] += amt;
+        const descText = [acc, normalizeVehicleName(vf.vehicle), vf.purpose, vf.utilizedWhere].filter(Boolean).join(' — ') || acc;
+        if (vf.partner === 'Company Account') khanEntLedgerRows.push({ date: vf.date || '', desc: descText, credit: 0, debit: amt });
+        else if (vf.partner === 'Gohar Ali Khan') goharLedgerRows.push({ date: vf.date || '', desc: descText, credit: 0, debit: amt });
+      });
+
+      let totalMaint = 0;
+      expenses.forEach(e => {
+        if (!e || typeof e !== 'object') return;
+        const amt = Number(e.amount) || 0, adv = Number(e.advance) || 0;
+        totalMaint += amt;
+        const split = evaluateExpenseSplit(amt, adv, e.partner);
+        if (partnerPaidOut[e.partner] !== undefined) partnerPaidOut[e.partner] += amt;
+        if (split.exceedAmount > 0) partnerPaidOut['Gohar Ali Khan'] += split.exceedAmount;
+        const descText = [e.category, normalizeVehicleName(e.vehicle), e.desc].filter(Boolean).join(' — ') || 'Fleet Expense';
+        if (e.partner === 'Company Account') {
+          if (split.companyDebit > 0) khanEntLedgerRows.push({ date: e.date || '', desc: split.exceedAmount > 0 ? `${descText} (Covered by Adv)` : descText, credit: 0, debit: split.companyDebit });
+          if (split.exceedAmount > 0) {
+            bannerEntries.push(`${formatDisplayDate(e.date || '')} (${descText}): ${fmt(split.exceedAmount)} exceed debited to Gohar Ali Khan Account`);
+            goharLedgerRows.push({ date: e.date || '', desc: `Fleet Exp Exceed Advance — ${descText}`, credit: 0, debit: split.exceedAmount });
+          }
+        } else if (e.partner === 'Gohar Ali Khan') goharLedgerRows.push({ date: e.date || '', desc: descText, credit: 0, debit: amt });
+        const vehName = normalizeVehicleName(e.vehicle);
+        if (!vehicleStats[vehName]) vehicleStats[vehName] = { trips: 0, km: 0, rev: 0, exp: 0 };
+        vehicleStats[vehName].exp += amt;
+      });
+
+      let goharEmergencyTotal = 0, zahidEmergencyTotal = 0;
+      emergencyProfitList.forEach(ep => {
+        if (!ep || typeof ep !== 'object') return;
+        const amt = Number(ep.amount) || 0;
+        if (ep.partner === 'Gohar Ali Khan') goharEmergencyTotal += amt; else if (ep.partner === 'Zahid Mahmood') zahidEmergencyTotal += amt;
+        const epDesc = `Emergency Profit Given to ${ep.partner || ''} (${ep.mode || 'Cash'})${ep.reason ? ' — ' + ep.reason : ''}`;
+        if (ep.paidFrom === 'Company Account') khanEntLedgerRows.push({ date: ep.date || '', desc: epDesc, credit: 0, debit: amt });
+        else if (ep.paidFrom === 'Gohar Ali Khan') goharLedgerRows.push({ date: ep.date || '', desc: epDesc, credit: 0, debit: amt });
+      });
+
+      latestKhanEntRows = khanEntLedgerRows;
+      latestGoharRows = goharLedgerRows;
+
+      const grandExpenses = totalTripExp + totalGuestPersonalExp + totalMaint + totalVendorFuel;
+      const netProfit = (totalRev + totalThirdPartyCredits) - grandExpenses;
+      const goharGrossShare = netProfit * 0.3334, zahidGrossShare = netProfit * 0.6666;
+      const goharRemainingShare = goharGrossShare - goharEmergencyTotal, zahidRemainingShare = zahidGrossShare - zahidEmergencyTotal;
+      latestProfitMetrics = { netProfit, goharGrossShare, zahidGrossShare, goharEmergencyTotal, zahidEmergencyTotal, goharRemainingShare, zahidRemainingShare };
+
+      const banner = document.getElementById('dashboardExceedBanner');
+      if (banner) {
+        banner.style.display = bannerEntries.length ? 'block' : 'none';
+        banner.innerHTML = bannerEntries.length ? `<strong>Partner Expense Alerts:</strong> ${bannerEntries.join(' | ')}` : '';
+      }
+
+      renderLedgerTable(document.querySelector('#khanEntLedgerTable tbody'), document.getElementById('khanEntTotalCredit'), document.getElementById('khanEntTotalDebit'), document.getElementById('khanEntNetBalance'), khanEntLedgerRows, 'No Khan ENT Account ledger entries found');
+      renderLedgerTable(document.querySelector('#goharLedgerTable tbody'), document.getElementById('goharTotalCredit'), document.getElementById('goharTotalDebit'), document.getElementById('goharNetBalance'), goharLedgerRows, 'No Gohar Ali Khan Account ledger entries found');
+
+      document.getElementById('statRevenue').textContent = fmt(totalRev + totalThirdPartyCredits);
+      document.getElementById('statExpenses').textContent = fmt(grandExpenses);
+      const profitEl = document.getElementById('statProfit');
+      if (profitEl) { profitEl.textContent = fmt(netProfit); profitEl.style.color = netProfit >= 0 ? 'var(--accent)' : 'var(--danger)'; }
+      document.getElementById('statChaudhary').textContent = fmt(chaudharyTotal);
+      document.getElementById('statShaheen').textContent = fmt(shaheenTotal + bismillahRohriTotal);
+      document.getElementById('statCashExp').textContent = fmt(cashRoadTotal);
+      document.getElementById('statMaint').textContent = fmt(totalMaint);
+
+      const vBody = document.querySelector('#vehicleSummaryTable tbody');
+      if (vBody) {
+        vBody.innerHTML = Object.keys(vehicleStats).length ? Object.entries(vehicleStats).map(([veh, s]) => {
+          const p = s.rev - s.exp;
+          return `<tr><td><strong>${veh}</strong></td><td>${s.trips}</td><td>${Number(s.km || 0).toLocaleString()} km</td><td>${fmt(s.rev)}</td><td>${fmt(s.exp)}</td><td style="font-weight:700; color:${p >= 0 ? 'var(--accent)' : 'var(--danger)'}">${fmt(p)}</td></tr>`;
+        }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No records found</td></tr>';
+      }
+
+      const allThirdPartyReceipts = Array.isArray(appData.thirdPartyReceipts) ? appData.thirdPartyReceipts : [];
+      if (thirdPartyReceiptTableBody) {
+        thirdPartyReceiptTableBody.innerHTML = allThirdPartyReceipts.length ? allThirdPartyReceipts.map(r => {
+          if (!r || typeof r !== 'object') return '';
+          const rAmt = Number(r.amount) || 0;
+          const creditAccount = r.creditAccount === 'Gohar Ali Khan Account' ? 'Gohar Ali Khan Account' : 'Khan ENT Account';
+          return `<tr><td>${escapeHtml(formatDisplayDate(r.date || ''))}</td><td><strong>${escapeHtml(r.partyName || '')}</strong><br><small style="color:var(--muted)">${escapeHtml(r.partyType || '')}</small></td><td><strong>${escapeHtml(r.mode || '')}</strong></td><td>${escapeHtml(r.ref || '')}<br><small style="color:var(--primary);font-weight:600;">Credited to: ${escapeHtml(creditAccount)}</small></td><td style="font-weight:700; color:var(--accent);">${fmt(rAmt)}<br><small style="color:var(--muted); font-weight:500;">Gohar 33.34%: ${fmt(rAmt * 0.3334)} | Zahid 66.66%: ${fmt(rAmt * 0.6666)}</small></td><td><button type="button" class="btn btn-danger btn-del-tpr" data-id="${r.id}">Del</button></td></tr>`;
+        }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No third-party receipts recorded yet</td></tr>';
+      }
+
+      const epCardsEl = document.getElementById('epPartnerLiveCards');
+      if (epCardsEl) {
+        epCardsEl.innerHTML = `<div class="grid-4"><div class="stat-card"><div class="label">Gohar Ali Khan — Remaining Profit Share</div><div class="val" style="color:${goharRemainingShare >= 0 ? 'var(--accent)' : 'var(--danger)'}">${fmt(goharRemainingShare)}</div><small style="color:var(--muted)">Earned (33.34%, incl. 3rd-party ${fmt(totalThirdPartyCredits * 0.3334)}): ${fmt(goharGrossShare)} &minus; Emergency: ${fmt(goharEmergencyTotal)}</small></div><div class="stat-card"><div class="label">Zahid Mahmood — Remaining Profit Share</div><div class="val" style="color:${zahidRemainingShare >= 0 ? 'var(--accent)' : 'var(--danger)'}">${fmt(zahidRemainingShare)}</div><small style="color:var(--muted)">Earned (66.66%, incl. 3rd-party ${fmt(totalThirdPartyCredits * 0.6666)}): ${fmt(zahidGrossShare)} &minus; Emergency: ${fmt(zahidEmergencyTotal)}</small></div></div>`;
+      }
+
+      const allEmergencyProfit = Array.isArray(appData.emergencyProfit) ? appData.emergencyProfit : [];
+      if (emergencyProfitTableBody) {
+        emergencyProfitTableBody.innerHTML = allEmergencyProfit.length ? allEmergencyProfit.map(ep => ep && typeof ep === 'object' ? `<tr><td>${escapeHtml(formatDisplayDate(ep.date || ''))}</td><td><strong>${escapeHtml(ep.partner || '')}</strong></td><td><strong>${escapeHtml(ep.paidFrom || '')}</strong><br><small style="color:var(--muted)">Mode: ${escapeHtml(ep.mode || 'Cash')}</small></td><td>${escapeHtml(ep.reason || '')}</td><td style="font-weight:700; color:var(--danger);">${fmt(ep.amount)}</td><td><button type="button" class="btn btn-danger btn-del-ep" data-id="${ep.id}">Del</button></td></tr>` : '').join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No emergency profit amounts given yet</td></tr>';
+      }
+
+      let gpZahidSum = 0, gpGoharSum = 0, gpAllSum = 0, gpZahidCount = 0, gpGoharCount = 0;
+      const allGuestPersonal = Array.isArray(appData.guestPersonal) ? appData.guestPersonal : [];
+      if (guestPersonalTableBody) {
+        guestPersonalTableBody.innerHTML = allGuestPersonal.length ? allGuestPersonal.map(gp => {
+          if (!gp || typeof gp !== 'object') return '';
+          const stops = Array.isArray(gp.fuelStops) ? gp.fuelStops : [];
+          const fCost = stops.reduce((s, f) => s + (Number(f?.amount) || 0), 0);
+          const cashFuel = stops.filter(f => normalizeFuelAccount(f?.account) === 'Cash Fuel').reduce((s, f) => s + (Number(f.amount) || 0), 0);
+          const chaudharyFuel = stops.filter(f => normalizeFuelAccount(f?.account) === PUMP_CHAUDHARY).reduce((s, f) => s + (Number(f.amount) || 0), 0);
+          const shaheenFuel = stops.filter(f => normalizeFuelAccount(f?.account) === PUMP_SHAHEEN).reduce((s, f) => s + (Number(f.amount) || 0), 0);
+          const bismillahFuel = stops.filter(f => normalizeFuelAccount(f?.account) === PUMP_BISMILLAH_ROHRI).reduce((s, f) => s + (Number(f.amount) || 0), 0);
+          const toll = Number(gp.toll) || 0, food = Number(gp.food) || 0, wash = Number(gp.carWash) || 0, misc = Number(gp.misc) || 0;
+          const totExp = getGuestPersonalEntryTotal(gp);
+          gpAllSum += totExp;
+          if (gp.authority === 'Zahid') { gpZahidSum += totExp; gpZahidCount += 1; } else if (gp.authority === 'Gohar') { gpGoharSum += totExp; gpGoharCount += 1; }
+          const fuelParts = [chaudharyFuel && `${PUMP_CHAUDHARY}: ${fmt(chaudharyFuel)}`, shaheenFuel && `${PUMP_SHAHEEN}: ${fmt(shaheenFuel)}`, bismillahFuel && `${PUMP_BISMILLAH_ROHRI}: ${fmt(bismillahFuel)}`, cashFuel && `Cash Fuel: ${fmt(cashFuel)}`].filter(Boolean);
+          return `<tr><td>${escapeHtml(formatDisplayDate(gp.date || ''))}</td><td><strong>${escapeHtml(normalizeVehicleName(gp.vehicle))}</strong><br><small style="color:var(--muted)">${escapeHtml(gp.route || '')} (${Number(gp.km) || 0} km)</small></td><td><strong>${escapeHtml(gp.guestName || '')}</strong><br><small style="color:var(--muted)">Auth: <strong>${escapeHtml(gp.authority || 'N/A')}</strong>${gp.notes ? ' | ' + escapeHtml(gp.notes) : ''}</small></td><td>${escapeHtml(gp.partner || '')}</td><td><strong>Total Exp: ${fmt(totExp)}</strong><br><small style="color:var(--muted)"><strong>Fuel:</strong> ${fmt(fCost)}${fuelParts.length ? ` (${fuelParts.join(', ')})` : ''}<br><strong>Toll:</strong> ${fmt(toll)} | <strong>Food:</strong> ${fmt(food)}<br><strong>Wash:</strong> ${fmt(wash)} | <strong>Misc:</strong> ${fmt(misc)}</small></td><td><button type="button" class="btn btn-danger btn-del-gp" data-id="${gp.id}">Del</button></td></tr>`;
+        }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No Guest &amp; Personal entries logged yet</td></tr>';
+      }
+
+      document.getElementById('gpTotalZahid').textContent = fmt(gpZahidSum);
+      document.getElementById('gpTotalGohar').textContent = fmt(gpGoharSum);
+      document.getElementById('gpTotalAll').textContent = fmt(gpAllSum);
+      document.getElementById('gpCountZahid').textContent = `${gpZahidCount} ${gpZahidCount === 1 ? 'entry' : 'entries'}`;
+      document.getElementById('gpCountGohar').textContent = `${gpGoharCount} ${gpGoharCount === 1 ? 'entry' : 'entries'}`;
+      document.getElementById('gpCountAll').textContent = `${allGuestPersonal.length} ${allGuestPersonal.length === 1 ? 'entry' : 'entries'}`;
+      document.getElementById('gpFootZahid').textContent = fmt(gpZahidSum);
+      document.getElementById('gpFootGohar').textContent = fmt(gpGoharSum);
+
+      const allVendorFuel = Array.isArray(appData.vendorFuel) ? appData.vendorFuel : [];
+      if (vendorFuelTableBody) {
+        vendorFuelTableBody.innerHTML = allVendorFuel.length ? allVendorFuel.map(vf => vf && typeof vf === 'object' ? `<tr><td>${escapeHtml(formatDisplayDate(vf.date || ''))}</td><td><strong>${escapeHtml(normalizeFuelAccount(vf.account))}</strong><br><small style="color:var(--muted)">By: ${escapeHtml(vf.partner || '')}${vf.notes ? ' | ' + escapeHtml(vf.notes) : ''}</small></td><td>${escapeHtml(normalizeVehicleName(vf.vehicle))}</td><td><strong>Purpose:</strong> ${escapeHtml(vf.purpose || '')}<br><small style="color:var(--muted)"><strong>Utilized Where:</strong> ${escapeHtml(vf.utilizedWhere || '')}</small></td><td>${Number(vf.liters) || 0} L</td><td><strong>${fmt(vf.amount)}</strong></td><td><button type="button" class="btn btn-danger btn-del-vf" data-id="${vf.id}">Del</button></td></tr>` : '').join('') : '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No vendor fuel entries logged yet</td></tr>';
+      }
+
+      if (tripTableBody) {
+        tripTableBody.innerHTML = appData.trips.length ? appData.trips.map(t => {
+          if (!t || typeof t !== 'object') return '';
+          const stops = Array.isArray(t.fuelStops) ? t.fuelStops : [];
+          const fCost = stops.reduce((s, f) => s + (Number(f?.amount) || 0), 0);
+          const cashFuel = stops.filter(f => normalizeFuelAccount(f?.account) === 'Cash Fuel').reduce((s, f) => s + (Number(f.amount) || 0), 0);
+          const chaudharyFuel = stops.filter(f => normalizeFuelAccount(f?.account) === PUMP_CHAUDHARY).reduce((s, f) => s + (Number(f.amount) || 0), 0);
+          const shaheenFuel = stops.filter(f => normalizeFuelAccount(f?.account) === PUMP_SHAHEEN).reduce((s, f) => s + (Number(f.amount) || 0), 0);
+          const bismillahFuel = stops.filter(f => normalizeFuelAccount(f?.account) === PUMP_BISMILLAH_ROHRI).reduce((s, f) => s + (Number(f.amount) || 0), 0);
+          const toll = Number(t.toll) || 0, food = Number(t.food) || 0, wash = Number(t.carWash) || 0, misc = Number(t.misc) || 0;
+          const totExp = fCost + toll + food + wash + misc, nonCreditExp = cashFuel + toll + food + wash + misc;
+          const rent = Number(t.rent) || 0, adv = Number(t.advance) || 0, prof = rent - totExp;
+          const cond = evaluateTripConditions(t.authority, adv, t.partner, nonCreditExp, rent, totExp);
+          const fuelParts = [chaudharyFuel && `${PUMP_CHAUDHARY}: ${fmt(chaudharyFuel)}`, shaheenFuel && `${PUMP_SHAHEEN}: ${fmt(shaheenFuel)}`, bismillahFuel && `${PUMP_BISMILLAH_ROHRI}: ${fmt(bismillahFuel)}`, cashFuel && `Cash Fuel: ${fmt(cashFuel)}`].filter(Boolean);
+          const cleanCell = formatClientCell(t.clientCell);
+          const dutyFmt = formatTime12h(t.dutyStartTime);
+          return `<tr><td>${escapeHtml(formatDisplayDate(t.date || ''))}${dutyFmt ? `<br><small style="color:var(--primary);font-weight:600;">Start: ${escapeHtml(dutyFmt)}</small>` : ''}</td><td><strong>${escapeHtml(normalizeVehicleName(t.vehicle))}</strong><br><small style="color:var(--muted)">${t.route || ''} (${Number(t.km) || 0} km)</small></td><td><strong>${escapeHtml(t.client || '')}</strong>${cleanCell ? `<br><small style="color:var(--primary);font-weight:600;">Cell: ${escapeHtml(cleanCell)}</small>` : ''}${t.referenceOf ? `<br><small style="color:var(--muted);">Ref: ${escapeHtml(t.referenceOf)}</small>` : ''}<br><small style="color:var(--muted)">Auth: <strong>${t.authority || 'N/A'}</strong>${t.notes ? ' | ' + escapeHtml(t.notes) : ''}</small></td><td>Rent: ${fmt(rent)}<br><small style="color:var(--muted)">Adv: ${fmt(adv)} (${t.partner || ''})</small></td><td><strong>Total Exp: ${fmt(totExp)}</strong><br><small style="color:var(--muted)"><strong>Fuel:</strong> ${fmt(fCost)}${fuelParts.length ? ` (${fuelParts.join(', ')})` : ''}<br><strong>Toll:</strong> ${fmt(toll)} | <strong>Food:</strong> ${fmt(food)}<br><strong>Wash:</strong> ${fmt(wash)} | <strong>Misc:</strong> ${fmt(misc)}</small>${cond.goharZeroAdvNonCreditPaid > 0 ? `<br><small style="color:var(--primary);font-weight:600;">Trip exp (${fmt(cond.goharZeroAdvNonCreditPaid)}) debited to Gohar Ali Khan Account</small>` : ''}${cond.zahidExceedPaidByGohar > 0 ? `<br><small style="color:var(--primary);font-weight:600;">Exceed (${fmt(cond.zahidExceedPaidByGohar)}) paid by Gohar</small>` : ''}</td><td style="font-weight:700; color:${prof >= 0 ? 'var(--accent)' : 'var(--danger)'}">${fmt(prof)}</td><td><div class="action-stack"><button type="button" class="btn btn-warning btn-edit-trip" data-id="${t.id}">Edit</button><button type="button" class="btn btn-print btn-print-trip" data-id="${t.id}">PDF / Print</button><button type="button" class="btn btn-excel btn-excel-trip" data-id="${t.id}">Excel</button><button type="button" class="btn btn-danger btn-del-trip" data-id="${t.id}">Del</button></div></td></tr>`;
+        }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No trips logged yet</td></tr>';
+      }
+
+      if (expenseTableBody) {
+        expenseTableBody.innerHTML = appData.expenses.length ? appData.expenses.map(ex => {
+          if (!ex || typeof ex !== 'object') return '';
+          const adv = Number(ex.advance) || 0, amt = Number(ex.amount) || 0, split = evaluateExpenseSplit(amt, adv, ex.partner);
+          return `<tr><td>${escapeHtml(formatDisplayDate(ex.date || ''))}</td><td>${escapeHtml(normalizeVehicleName(ex.vehicle))}</td><td>${escapeHtml(ex.category || '')}</td><td>${escapeHtml(ex.desc || '')}${split.exceedAmount > 0 ? `<br><small style="color:var(--primary);font-weight:600;">Exceed (${fmt(split.exceedAmount)}) debited to Gohar Ali Khan Account</small>` : ''}</td><td>${escapeHtml(ex.partner || '')}</td><td><strong>${fmt(amt)}</strong><br><small style="color:var(--muted)">Adv: ${fmt(adv)}</small></td><td><button type="button" class="btn btn-danger btn-del-exp" data-id="${ex.id}">Del</button></td></tr>`;
+        }).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No maintenance expenses logged</td></tr>';
+      }
+
+      const partnerSumEl = document.getElementById('partnerSummary');
+      if (partnerSumEl) {
+        partnerSumEl.innerHTML = `<div class="grid-4"><div class="stat-card"><div class="label">Gohar Ali Khan (33.34% Net Profit Share)</div><div class="val" style="color:${goharRemainingShare >= 0 ? 'var(--accent)' : 'var(--danger)'}">${fmt(goharRemainingShare)}</div><small style="color:var(--muted)">Gross Share: ${fmt(goharGrossShare)} (incl. 3rd-party: ${fmt(totalThirdPartyCredits * 0.3334)})<br>Emergency Profit Given: <strong style="color:var(--danger);">-${fmt(goharEmergencyTotal)}</strong><br>Remaining Share: <strong>${fmt(goharRemainingShare)}</strong> | Paid out-of-pocket: ${fmt(partnerPaidOut['Gohar Ali Khan'])}</small></div><div class="stat-card"><div class="label">Zahid Mahmood (66.66% Net Profit Share)</div><div class="val" style="color:${zahidRemainingShare >= 0 ? 'var(--accent)' : 'var(--danger)'}">${fmt(zahidRemainingShare)}</div><small style="color:var(--muted)">Gross Share: ${fmt(zahidGrossShare)} (incl. 3rd-party: ${fmt(totalThirdPartyCredits * 0.6666)})<br>Emergency Profit Given: <strong style="color:var(--danger);">-${fmt(zahidEmergencyTotal)}</strong><br>Remaining Share: <strong>${fmt(zahidRemainingShare)}</strong> | Paid out-of-pocket: ${fmt(partnerPaidOut['Zahid Mahmood'])}</small></div></div>`;
+      }
+
+      const partnerEmergencyCardEl = document.getElementById('partnerEmergencyCardContainer');
+      if (partnerEmergencyCardEl) {
+        const rowsHtml = emergencyProfitList.length ? emergencyProfitList.map(ep => `<tr><td>${escapeHtml(formatDisplayDate(ep.date || ''))}</td><td><strong>${escapeHtml(ep.partner || '')}</strong></td><td>${escapeHtml(ep.paidFrom || '')} (${escapeHtml(ep.mode || 'Cash')})</td><td>${escapeHtml(ep.reason || '')}</td><td style="font-weight:700; color:var(--danger);">${fmt(ep.amount)}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No emergency profit amounts given yet</td></tr>';
+        partnerEmergencyCardEl.innerHTML = `<div class="card"><h2>Emergency Profit Given Details (Deducted from Profit Share)</h2><div class="grid-4" style="margin-bottom:12px;"><div class="stat-card expense" style="padding:12px;"><div class="label">Gohar Emergency Given</div><div class="val" style="font-size:1.15rem;">${fmt(goharEmergencyTotal)}</div><small style="color:var(--muted)">Remaining Profit: ${fmt(goharRemainingShare)}</small></div><div class="stat-card expense" style="padding:12px;"><div class="label">Zahid Emergency Given</div><div class="val" style="font-size:1.15rem;">${fmt(zahidEmergencyTotal)}</div><small style="color:var(--muted)">Remaining Profit: ${fmt(zahidRemainingShare)}</small></div></div><div class="table-wrap"><table><thead><tr><th>Date (DD-MM-YYYY)</th><th>Partner</th><th>Paid From &amp; Mode</th><th>Reason / Details</th><th>Amount Given</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>`;
+      }
+
+      renderClientsPage(); populateKhanOpeningForm(); populatePartnerPriorForm(); updateEmergencyProfitPreview();
+    }
+
+    function safeRenderAll() { try { renderAll(); } catch (err) {} }
+
+    document.getElementById('btnDownloadBackup')?.addEventListener('click', function () {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `GZ_Fleet_Backup_${getTodayDMY()}.json`; a.click();
+    });
+
+    document.getElementById('restoreFileInput')?.addEventListener('change', function (e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (parsed && Array.isArray(parsed.trips) && Array.isArray(parsed.expenses)) {
+            appData = normalizeAppData(parsed);
+            saveData(); populateKhanOpeningForm(); populatePartnerPriorForm(); alert('Backup restored successfully!');
+          } else alert('Invalid backup file format.');
+        } catch (err) { alert('Error reading backup file.'); }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btnExportCsv')?.addEventListener('click', function () {
+      const todayDMY = getTodayDMY();
+      const csvCell = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+      let sumKm = 0, sumRent = 0, sumAdv = 0, sumFuel = 0, sumOther = 0, sumExp = 0, sumProfit = 0;
+      let csv = ['Date','Duty_Start_Time','Vehicle','Client','Client_Cell_No','Authority','Route','Driver','Driver_Cell_No','Reference_Of','KM','Rent','Advance','Fuel_Cost','Toll_Food_Wash_Misc','Total_Expense','Net_Profit','Managed_By','Notes'].map(csvCell).join(',') + '\n';
+      appData.trips.forEach(t => {
+        if (!t || typeof t !== 'object') return;
+        const stops = Array.isArray(t.fuelStops) ? t.fuelStops : [];
+        const fCost = stops.reduce((s, f) => s + (Number(f?.amount) || 0), 0);
+        const oCost = (Number(t.toll) || 0) + (Number(t.food) || 0) + (Number(t.carWash) || 0) + (Number(t.misc) || 0);
+        const totExp = fCost + oCost, rent = Number(t.rent) || 0, adv = Number(t.advance) || 0, km = Number(t.km) || 0, prof = rent - totExp;
+        sumKm += km; sumRent += rent; sumAdv += adv; sumFuel += fCost; sumOther += oCost; sumExp += totExp; sumProfit += prof;
+        csv += [formatDisplayDate(t.date || ''), formatTime12h(t.dutyStartTime || ''), normalizeVehicleName(t.vehicle), t.client || '', formatClientCell(t.clientCell), t.authority || '', t.route || '', t.driver || '', formatClientCell(t.driverCell), t.referenceOf || '', km, fmtNumPlain(rent), fmtNumPlain(adv), fmtNumPlain(fCost), fmtNumPlain(oCost), fmtNumPlain(totExp), fmtNumPlain(prof), t.partner || '', t.notes || ''].map(csvCell).join(',') + '\n';
+      });
+      csv += ['TOTAL','','','','','','','','','',sumKm,fmtNumPlain(sumRent),fmtNumPlain(sumAdv),fmtNumPlain(sumFuel),fmtNumPlain(sumOther),fmtNumPlain(sumExp),fmtNumPlain(sumProfit),'',''].map(csvCell).join(',') + '\n';
+      triggerDownload(csv, `GZ_All_Trips_Report_${todayDMY}.csv`, 'text/csv;charset=utf-8;');
+    });
+
+    document.getElementById('btnClearData')?.addEventListener('click', function () {
+      if (confirm('WARNING: This will erase all trips and expenses permanently. Download a backup first. Continue?')) {
+        appData = { trips: [], clients: [], expenses: [], thirdPartyReceipts: [], vendorFuel: [], guestPersonal: [], emergencyProfit: [], khanEntOpening: null, partnerPriorReceipts: [] };
+        resetTripFormState(); resetClientDirectoryForm(); populateKhanOpeningForm(); populatePartnerPriorForm(); saveData();
+      }
+    });
+
+    renderHeaderLogo(); populateKhanOpeningForm(); populatePartnerPriorForm(); updateExpenseExceedPreview(); safeRenderAll();
+  })();
+</script>
+</body>
+</html>
