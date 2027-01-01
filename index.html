@@ -2752,24 +2752,30 @@
     const token = await withTimeout(user.getIdToken(), "Auth token", 10000);
     const url = `${firebaseConfig.databaseURL}/${DB_PATH}.json?auth=${encodeURIComponent(token)}`;
 
-    const res = await withTimeout(
-      fetch(url, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data)
-      }),
-      "Realtime DB write",
-      12000
-    );
+    try {
+      const res = await withTimeout(
+        fetch(url, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        }),
+        "Realtime DB write",
+        12000
+      );
 
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`HTTP ${res.status}: ${errText}`);
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText}`);
+      }
+
+      lastSyncState = `Owner ${user.email.toLowerCase()} (Synced)`;
+      applyRoleUiLock(user);
+      if (showAlert) alert("Synced local data to Firebase Realtime Database!");
+    } catch (err) {
+      lastSyncState = `Owner ${user.email.toLowerCase()} (Sync Error)`;
+      applyRoleUiLock(user);
+      throw err;
     }
-
-    lastSyncState = `Owner ${user.email.toLowerCase()} (Synced)`;
-    applyRoleUiLock(user);
-    if (showAlert) alert("Synced local data to Firebase Realtime Database!");
   }
 
   function scheduleAutoSync() {
@@ -2860,23 +2866,22 @@
     unsubscribeDb = onValue(
       dataRef,
       (snap) => {
-        const remote = normalizeFromFirebase(snap.val());
-        if (remote) {
-          const currentRaw = localStorage.getItem("gz_fleet_data");
-          const nextRaw = JSON.stringify(remote);
-          isApplyingRemote = true;
-          origSetItem("gz_fleet_data", nextRaw);
-          isApplyingRemote = false;
-          remoteReady = true;
-          if (currentRaw !== nextRaw && typeof window.__gzReloadFromStorage === "function") {
-            window.__gzReloadFromStorage();
-          }
-        } else {
-          remoteReady = true;
+        const val = snap.val();
+        const remote = val ? (normalizeFromFirebase(val) || { ...EMPTY_DATA }) : { ...EMPTY_DATA };
+        const currentRaw = localStorage.getItem("gz_fleet_data");
+        const nextRaw = JSON.stringify(remote);
+        isApplyingRemote = true;
+        origSetItem("gz_fleet_data", nextRaw);
+        isApplyingRemote = false;
+        remoteReady = true;
+        if (currentRaw !== nextRaw && typeof window.__gzReloadFromStorage === "function") {
+          window.__gzReloadFromStorage();
         }
       },
       (err) => {
         remoteReady = true;
+        lastSyncState = `${isOwnerUser(auth?.currentUser) ? "Owner" : "Partner"} (Read Error)`;
+        applyRoleUiLock(auth?.currentUser || null);
         console.warn("Realtime listener error:", err?.message || err);
       }
     );
