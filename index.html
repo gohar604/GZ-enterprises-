@@ -360,7 +360,7 @@
     }
 
     @media print {
-      body > header, body > nav, body > .container, #rideCompleteModal, #preRideModal, .print-toolbar { display: none !important; }
+      body > header, body > nav, body > .container, #rideCompleteModal, #preRideModal, #firebaseLoginModal, .print-toolbar { display: none !important; }
       #printStatementView, #printStatementView.open {
         display: block !important;
         position: static !important;
@@ -2470,6 +2470,7 @@
       }
 
       renderClientsPage(); populateKhanOpeningForm(); populatePartnerPriorForm(); updateEmergencyProfitPreview();
+      if (typeof window.__gzApplyRoleUiLock === 'function') window.__gzApplyRoleUiLock();
     }
 
     function safeRenderAll() { try { renderAll(); } catch (err) {} }
@@ -2533,7 +2534,12 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-  import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+  import {
+    getAuth,
+    signInWithEmailAndPassword,
+    signOut,
+    onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
   import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
   const firebaseConfig = {
@@ -2547,9 +2553,8 @@
     measurementId: "G-D0CHRR5H3Y"
   };
 
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getDatabase(app);
+  // Replace with Gohar's Firebase Auth UID (Full Access).
+  const ADMIN_UID = "PASTE_YOUR_GOHAR_UID_HERE";
   const DB_PATH = "gzEnterprises";
 
   const EMPTY_DATA = {
@@ -2557,6 +2562,70 @@
     vendorFuel: [], guestPersonal: [], emergencyProfit: [],
     khanEntOpening: null, partnerPriorReceipts: []
   };
+
+  const headerActions = document.querySelector(".header-actions");
+
+  const roleBadge = document.createElement("span");
+  roleBadge.id = "authRoleBadge";
+  roleBadge.style.cssText = "padding:6px 10px;border-radius:6px;font-size:0.8rem;font-weight:700;background:#e2e8f0;color:#0f172a;";
+  roleBadge.textContent = "Signed out (Gohar: Full Access | Partner: Read-Only)";
+
+  const loginBtn = document.createElement("button");
+  loginBtn.type = "button";
+  loginBtn.className = "btn btn-primary";
+  loginBtn.id = "btnOpenLoginModal";
+  loginBtn.textContent = "Sign In";
+
+  const syncBtn = document.createElement("button");
+  syncBtn.type = "button";
+  syncBtn.className = "btn btn-success";
+  syncBtn.id = "btnSyncFirebase";
+  syncBtn.textContent = "Sync to Firebase";
+
+  const signOutBtn = document.createElement("button");
+  signOutBtn.type = "button";
+  signOutBtn.className = "btn btn-outline";
+  signOutBtn.id = "btnSignOutFirebase";
+  signOutBtn.textContent = "Sign Out";
+  signOutBtn.style.display = "none";
+
+  headerActions?.append(roleBadge, loginBtn, syncBtn, signOutBtn);
+
+  // Show login modal immediately so it is never missing on load.
+  const loginModal = document.createElement("div");
+  loginModal.id = "firebaseLoginModal";
+  loginModal.style.cssText = "display:flex;position:fixed;inset:0;background:rgba(15,23,42,0.85);z-index:10000;align-items:center;justify-content:center;padding:16px;";
+  loginModal.innerHTML = `
+    <div style="width:100%;max-width:420px;background:#fff;color:#0f172a;border-radius:12px;padding:24px;box-shadow:0 18px 40px rgba(0,0,0,0.35);">
+      <h3 style="margin-bottom:6px;color:#0f4c81;">GZ Enterprises Login</h3>
+      <p style="font-size:0.84rem;color:#475569;margin-bottom:10px;">
+        <strong>Access Roles:</strong> Gohar = <strong>Full Access</strong> (add, edit, delete &amp; sync) &bull; Partner (Zahid) = <strong>Read-Only</strong> (view only).
+      </p>
+      <form id="firebaseLoginForm" style="display:flex;flex-direction:column;gap:10px;">
+        <input type="email" id="fbEmail" placeholder="Email address (gohar@... or zahid@...)" required style="padding:10px;border:1px solid #cbd5e1;border-radius:6px;" />
+        <input type="password" id="fbPassword" placeholder="Password" required style="padding:10px;border:1px solid #cbd5e1;border-radius:6px;" />
+        <div id="fbLoginError" style="color:#dc2626;font-size:0.82rem;min-height:18px;"></div>
+        <button type="submit" class="btn btn-primary" id="fbLoginSubmit" style="justify-content:center;">Sign In</button>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(loginModal);
+
+  let auth = null;
+  let db = null;
+  try {
+    const app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getDatabase(app);
+  } catch (err) {
+    document.getElementById("fbLoginError").textContent = "Firebase init error: " + (err?.message || err);
+  }
+
+  let isApplyingRemote = false;
+  let remoteReady = false;
+  let unsubscribeDb = null;
+  let syncTimer = null;
+  let lastSyncState = "";
 
   function toArray(val) {
     if (Array.isArray(val)) return val.filter(Boolean);
@@ -2597,44 +2666,62 @@
     ]);
   }
 
-  const headerActions = document.querySelector(".header-actions");
-  const syncBtn = document.createElement("button");
-  syncBtn.type = "button";
-  syncBtn.className = "btn btn-success";
-  syncBtn.id = "btnSyncFirebase";
-  syncBtn.textContent = "Sync to Firebase";
-  headerActions?.appendChild(syncBtn);
-
-  let isApplyingRemote = false;
-  let remoteReady = false;
-  let restIdToken = null;
-
-  async function signInAnonymousRest() {
-    const url = `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(firebaseConfig.apiKey)}`;
-    const res = await withTimeout(
-      fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ returnSecureToken: true })
-      }),
-      "REST anonymous sign-in",
-      12000
-    );
-    const json = await res.json();
-    if (!res.ok) {
-      throw new Error(json?.error?.message || `HTTP ${res.status}`);
-    }
-    return json.idToken;
+  function isAdminUser(user) {
+    return Boolean(user && ADMIN_UID && user.uid === ADMIN_UID);
   }
 
-  async function pushLocalToFirebase(showAlert = false) {
-    const data = getLocalData();
-    const token = auth.currentUser
-      ? await withTimeout(auth.currentUser.getIdToken(), "Auth token", 10000)
-      : restIdToken;
-    if (!token) throw new Error("Not signed in yet — wait 2 seconds and try again.");
+  function applyRoleUiLock(user = auth?.currentUser || null) {
+    const canWrite = isAdminUser(user);
+    if (!user) {
+      roleBadge.textContent = "Signed out (Gohar: Full Access | Partner: Read-Only)";
+      loginBtn.style.display = "inline-flex";
+      signOutBtn.style.display = "none";
+      syncBtn.style.display = "none";
+    } else {
+      roleBadge.textContent = lastSyncState || (
+        canWrite
+          ? `Gohar — Full Access (${user.email})`
+          : `Partner — Read-Only (${user.email})`
+      );
+      loginBtn.style.display = "none";
+      signOutBtn.style.display = "inline-flex";
+      syncBtn.style.display = canWrite ? "inline-flex" : "none";
+    }
 
+    document.querySelectorAll("form").forEach((form) => {
+      if (form.id === "firebaseLoginForm") return;
+      form.querySelectorAll("input, select, textarea, button[type='submit']").forEach((el) => {
+        el.disabled = !canWrite;
+      });
+    });
+
+    document.querySelectorAll(
+      ".btn-danger, .btn-warning, #btnClearData, #btnClearKhanOpening, #restoreFileInput"
+    ).forEach((el) => {
+      el.disabled = !canWrite;
+      el.style.opacity = canWrite ? "" : "0.45";
+      el.style.pointerEvents = canWrite ? "" : "none";
+    });
+  }
+
+  window.__gzApplyRoleUiLock = () => applyRoleUiLock(auth?.currentUser || null);
+
+  async function pushLocalToFirebase(showAlert = false) {
+    const user = auth?.currentUser;
+    if (!user) {
+      loginModal.style.display = "flex";
+      if (showAlert) alert("Please sign in first.");
+      return;
+    }
+    if (!isAdminUser(user)) {
+      if (showAlert) alert("Read-only account: only Gohar (Full Access) can sync changes.");
+      return;
+    }
+
+    const data = getLocalData();
+    const token = await withTimeout(user.getIdToken(), "Auth token", 10000);
     const url = `${firebaseConfig.databaseURL}/${DB_PATH}.json?auth=${encodeURIComponent(token)}`;
+
     const res = await withTimeout(
       fetch(url, {
         method: "PUT",
@@ -2650,71 +2737,137 @@
       throw new Error(`HTTP ${res.status}: ${errText}`);
     }
 
+    lastSyncState = `Gohar — Full Access (Synced): ${user.email}`;
+    applyRoleUiLock(user);
     if (showAlert) alert("Synced local data to Firebase Realtime Database!");
   }
+
+  function scheduleAutoSync() {
+    if (!auth?.currentUser || !isAdminUser(auth.currentUser) || !remoteReady || isApplyingRemote) return;
+    clearTimeout(syncTimer);
+    lastSyncState = `Gohar — Saving...: ${auth.currentUser.email}`;
+    applyRoleUiLock(auth.currentUser);
+    syncTimer = setTimeout(() => {
+      pushLocalToFirebase(false).catch((err) => {
+        lastSyncState = `Gohar — Sync Retry Needed: ${auth.currentUser?.email || ""}`;
+        applyRoleUiLock(auth.currentUser);
+        console.warn("Auto-sync failed:", err?.message || err);
+      });
+    }, 600);
+  }
+
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function (key, value) {
+    origSetItem(key, value);
+    if (key === "gz_fleet_data" && !isApplyingRemote) {
+      scheduleAutoSync();
+    }
+  };
+
+  loginBtn.addEventListener("click", () => {
+    loginModal.style.display = "flex";
+  });
 
   syncBtn.addEventListener("click", async () => {
     try {
       syncBtn.disabled = true;
-      syncBtn.textContent = "Auth...";
-
-      if (!auth.currentUser && !restIdToken) {
-        try {
-          await withTimeout(signInAnonymously(auth), "Anonymous sign-in", 5000);
-        } catch {
-          restIdToken = await signInAnonymousRest();
-        }
-      }
-
       syncBtn.textContent = "Syncing...";
       await pushLocalToFirebase(true);
     } catch (err) {
-      const code = err?.code ? ` [${err.code}]` : "";
-      alert("Firebase sync failed" + code + ": " + (err?.message || err));
+      alert("Firebase sync failed: " + (err?.message || err));
     } finally {
       syncBtn.disabled = false;
       syncBtn.textContent = "Sync to Firebase";
     }
   });
 
-  const origSetItem = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = function (key, value) {
-    origSetItem(key, value);
-    if (key === "gz_fleet_data" && !isApplyingRemote && remoteReady && (auth.currentUser || restIdToken)) {
-      pushLocalToFirebase(false).catch(() => {});
+  signOutBtn.addEventListener("click", async () => {
+    signOutBtn.disabled = true;
+    try {
+      if (unsubscribeDb) {
+        unsubscribeDb();
+        unsubscribeDb = null;
+      }
+      if (auth) await signOut(auth);
+    } catch (err) {
+      console.warn("Sign out error:", err?.message || err);
+    } finally {
+      lastSyncState = "";
+      remoteReady = false;
+      signOutBtn.disabled = false;
+      applyRoleUiLock(null);
+      loginModal.style.display = "flex";
     }
-  };
+  });
+
+  document.getElementById("firebaseLoginForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById("fbLoginError");
+    const submitBtn = document.getElementById("fbLoginSubmit");
+    errEl.textContent = "";
+    submitBtn.disabled = true;
+    try {
+      if (!auth) throw new Error("Firebase Auth is not initialized.");
+      const email = document.getElementById("fbEmail").value.trim();
+      const pass = document.getElementById("fbPassword").value;
+      await signInWithEmailAndPassword(auth, email, pass);
+      loginModal.style.display = "none";
+    } catch (err) {
+      errEl.textContent = err?.message || "Login failed.";
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
 
   function startRealtimeSync() {
+    if (!db) return;
+    if (unsubscribeDb) unsubscribeDb();
     const dataRef = ref(db, DB_PATH);
-    onValue(dataRef, (snap) => {
-      const remote = normalizeFromFirebase(snap.val());
-      if (remote) {
-        const currentRaw = localStorage.getItem("gz_fleet_data");
-        const nextRaw = JSON.stringify(remote);
-        isApplyingRemote = true;
-        origSetItem("gz_fleet_data", nextRaw);
-        isApplyingRemote = false;
-        remoteReady = true;
-        if (!window.__gzRemoteHydrated && currentRaw !== nextRaw) {
-          window.__gzRemoteHydrated = true;
-          location.reload();
+    unsubscribeDb = onValue(
+      dataRef,
+      (snap) => {
+        const remote = normalizeFromFirebase(snap.val());
+        if (remote) {
+          const currentRaw = localStorage.getItem("gz_fleet_data");
+          const nextRaw = JSON.stringify(remote);
+          isApplyingRemote = true;
+          origSetItem("gz_fleet_data", nextRaw);
+          isApplyingRemote = false;
+          remoteReady = true;
+          if (!window.__gzRemoteHydrated && currentRaw !== nextRaw) {
+            window.__gzRemoteHydrated = true;
+            location.reload();
+          }
+        } else {
+          remoteReady = true;
         }
-      } else {
+      },
+      (err) => {
         remoteReady = true;
+        console.warn("Realtime listener error:", err?.message || err);
       }
-    }, () => {
-      remoteReady = true;
-    });
+    );
   }
 
-  onAuthStateChanged(auth, (user) => {
-    if (user) startRealtimeSync();
-  });
+  applyRoleUiLock(null);
 
-  signInAnonymously(auth).catch((err) => {
-    console.warn("Anonymous auth error:", err?.message || err);
-  });
+  if (auth) {
+    onAuthStateChanged(auth, (user) => {
+      lastSyncState = "";
+      applyRoleUiLock(user);
+      if (!user) {
+        if (unsubscribeDb) {
+          unsubscribeDb();
+          unsubscribeDb = null;
+        }
+        remoteReady = false;
+        loginModal.style.display = "flex";
+        return;
+      }
+      loginModal.style.display = "none";
+      startRealtimeSync();
+    });
+  }
 </script>
 </body>
 </html>
