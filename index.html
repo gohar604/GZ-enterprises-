@@ -1196,6 +1196,7 @@
     }
 
     let appData = loadData();
+    window.__gzReloadFromStorage = () => { appData = loadData(); safeRenderAll(); };
 
     function saveData() {
       memoryFallback = appData;
@@ -2536,6 +2537,8 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
   import {
     getAuth,
+    setPersistence,
+    inMemoryPersistence,
     signInWithEmailAndPassword,
     signOut,
     onAuthStateChanged
@@ -2553,8 +2556,7 @@
     measurementId: "G-D0CHRR5H3Y"
   };
 
-  // Replace with Gohar's Firebase Auth UID (Full Access).
-  const ADMIN_UID = "PASTE_YOUR_GOHAR_UID_HERE";
+  const OWNER_EMAIL = "gohar@gzenterprises.com";
   const DB_PATH = "gzEnterprises";
 
   const EMPTY_DATA = {
@@ -2568,7 +2570,7 @@
   const roleBadge = document.createElement("span");
   roleBadge.id = "authRoleBadge";
   roleBadge.style.cssText = "padding:6px 10px;border-radius:6px;font-size:0.8rem;font-weight:700;background:#e2e8f0;color:#0f172a;";
-  roleBadge.textContent = "Signed out (Gohar: Full Access | Partner: Read-Only)";
+  roleBadge.textContent = "Signed out";
 
   const loginBtn = document.createElement("button");
   loginBtn.type = "button";
@@ -2591,7 +2593,7 @@
 
   headerActions?.append(roleBadge, loginBtn, syncBtn, signOutBtn);
 
-  // Show login modal immediately so it is never missing on load.
+  // Show login modal immediately on load; disable browser autofill.
   const loginModal = document.createElement("div");
   loginModal.id = "firebaseLoginModal";
   loginModal.style.cssText = "display:flex;position:fixed;inset:0;background:rgba(15,23,42,0.85);z-index:10000;align-items:center;justify-content:center;padding:16px;";
@@ -2599,11 +2601,13 @@
     <div style="width:100%;max-width:420px;background:#fff;color:#0f172a;border-radius:12px;padding:24px;box-shadow:0 18px 40px rgba(0,0,0,0.35);">
       <h3 style="margin-bottom:6px;color:#0f4c81;">GZ Enterprises Login</h3>
       <p style="font-size:0.84rem;color:#475569;margin-bottom:10px;">
-        <strong>Access Roles:</strong> Gohar = <strong>Full Access</strong> (add, edit, delete &amp; sync) &bull; Partner (Zahid) = <strong>Read-Only</strong> (view only).
+        <strong>Access Roles:</strong><br>
+        Owner <strong>gohar@gzenterprises.com</strong> = Full Access (add, edit, delete &amp; sync)<br>
+        Partner <strong>zahid@gzenterprises.com</strong> = Read-Only (view only)
       </p>
-      <form id="firebaseLoginForm" style="display:flex;flex-direction:column;gap:10px;">
-        <input type="email" id="fbEmail" placeholder="Email address (gohar@... or zahid@...)" required style="padding:10px;border:1px solid #cbd5e1;border-radius:6px;" />
-        <input type="password" id="fbPassword" placeholder="Password" required style="padding:10px;border:1px solid #cbd5e1;border-radius:6px;" />
+      <form id="firebaseLoginForm" autocomplete="off" style="display:flex;flex-direction:column;gap:10px;">
+        <input type="email" id="fbEmail" name="gz_login_email" autocomplete="off" placeholder="Email address" required style="padding:10px;border:1px solid #cbd5e1;border-radius:6px;" />
+        <input type="password" id="fbPassword" name="gz_login_password" autocomplete="new-password" placeholder="Password" required style="padding:10px;border:1px solid #cbd5e1;border-radius:6px;" />
         <div id="fbLoginError" style="color:#dc2626;font-size:0.82rem;min-height:18px;"></div>
         <button type="submit" class="btn btn-primary" id="fbLoginSubmit" style="justify-content:center;">Sign In</button>
       </form>
@@ -2611,12 +2615,23 @@
   `;
   document.body.appendChild(loginModal);
 
+  function clearLoginInputs() {
+    const emailEl = document.getElementById("fbEmail");
+    const passEl = document.getElementById("fbPassword");
+    if (emailEl) emailEl.value = "";
+    if (passEl) passEl.value = "";
+  }
+
   let auth = null;
   let db = null;
   try {
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
     db = getDatabase(app);
+    // Require email & password every time (do not save session across refreshes/reopens).
+    setPersistence(auth, inMemoryPersistence).catch((err) => {
+      console.warn("Persistence error:", err?.message || err);
+    });
   } catch (err) {
     document.getElementById("fbLoginError").textContent = "Firebase init error: " + (err?.message || err);
   }
@@ -2666,22 +2681,23 @@
     ]);
   }
 
-  function isAdminUser(user) {
-    return Boolean(user && ADMIN_UID && user.uid === ADMIN_UID);
+  function isOwnerUser(user) {
+    return Boolean(user?.email && user.email.trim().toLowerCase() === OWNER_EMAIL);
   }
 
   function applyRoleUiLock(user = auth?.currentUser || null) {
-    const canWrite = isAdminUser(user);
+    const canWrite = isOwnerUser(user);
     if (!user) {
-      roleBadge.textContent = "Signed out (Gohar: Full Access | Partner: Read-Only)";
+      roleBadge.textContent = "Signed out";
       loginBtn.style.display = "inline-flex";
       signOutBtn.style.display = "none";
       syncBtn.style.display = "none";
     } else {
+      const displayEmail = (user.email || "").trim().toLowerCase();
       roleBadge.textContent = lastSyncState || (
         canWrite
-          ? `Gohar — Full Access (${user.email})`
-          : `Partner — Read-Only (${user.email})`
+          ? `Owner ${displayEmail}`
+          : `Partner ${displayEmail}`
       );
       loginBtn.style.display = "none";
       signOutBtn.style.display = "inline-flex";
@@ -2709,12 +2725,13 @@
   async function pushLocalToFirebase(showAlert = false) {
     const user = auth?.currentUser;
     if (!user) {
+      clearLoginInputs();
       loginModal.style.display = "flex";
       if (showAlert) alert("Please sign in first.");
       return;
     }
-    if (!isAdminUser(user)) {
-      if (showAlert) alert("Read-only account: only Gohar (Full Access) can sync changes.");
+    if (!isOwnerUser(user)) {
+      if (showAlert) alert("Read-only account: only Owner (gohar@gzenterprises.com) can sync changes.");
       return;
     }
 
@@ -2737,19 +2754,19 @@
       throw new Error(`HTTP ${res.status}: ${errText}`);
     }
 
-    lastSyncState = `Gohar — Full Access (Synced): ${user.email}`;
+    lastSyncState = `Owner ${user.email.toLowerCase()} (Synced)`;
     applyRoleUiLock(user);
     if (showAlert) alert("Synced local data to Firebase Realtime Database!");
   }
 
   function scheduleAutoSync() {
-    if (!auth?.currentUser || !isAdminUser(auth.currentUser) || !remoteReady || isApplyingRemote) return;
+    if (!auth?.currentUser || !isOwnerUser(auth.currentUser) || !remoteReady || isApplyingRemote) return;
     clearTimeout(syncTimer);
-    lastSyncState = `Gohar — Saving...: ${auth.currentUser.email}`;
+    lastSyncState = `Owner ${auth.currentUser.email.toLowerCase()} (Saving...)`;
     applyRoleUiLock(auth.currentUser);
     syncTimer = setTimeout(() => {
       pushLocalToFirebase(false).catch((err) => {
-        lastSyncState = `Gohar — Sync Retry Needed: ${auth.currentUser?.email || ""}`;
+        lastSyncState = `Owner ${auth.currentUser?.email?.toLowerCase() || ""} (Sync Retry Needed)`;
         applyRoleUiLock(auth.currentUser);
         console.warn("Auto-sync failed:", err?.message || err);
       });
@@ -2765,6 +2782,7 @@
   };
 
   loginBtn.addEventListener("click", () => {
+    clearLoginInputs();
     loginModal.style.display = "flex";
   });
 
@@ -2795,6 +2813,7 @@
       lastSyncState = "";
       remoteReady = false;
       signOutBtn.disabled = false;
+      clearLoginInputs();
       applyRoleUiLock(null);
       loginModal.style.display = "flex";
     }
@@ -2808,9 +2827,11 @@
     submitBtn.disabled = true;
     try {
       if (!auth) throw new Error("Firebase Auth is not initialized.");
-      const email = document.getElementById("fbEmail").value.trim();
+      const email = document.getElementById("fbEmail").value.trim().toLowerCase();
       const pass = document.getElementById("fbPassword").value;
+      await setPersistence(auth, inMemoryPersistence);
       await signInWithEmailAndPassword(auth, email, pass);
+      clearLoginInputs();
       loginModal.style.display = "none";
     } catch (err) {
       errEl.textContent = err?.message || "Login failed.";
@@ -2834,9 +2855,8 @@
           origSetItem("gz_fleet_data", nextRaw);
           isApplyingRemote = false;
           remoteReady = true;
-          if (!window.__gzRemoteHydrated && currentRaw !== nextRaw) {
-            window.__gzRemoteHydrated = true;
-            location.reload();
+          if (currentRaw !== nextRaw && typeof window.__gzReloadFromStorage === "function") {
+            window.__gzReloadFromStorage();
           }
         } else {
           remoteReady = true;
@@ -2850,6 +2870,7 @@
   }
 
   applyRoleUiLock(null);
+  clearLoginInputs();
 
   if (auth) {
     onAuthStateChanged(auth, (user) => {
@@ -2861,6 +2882,7 @@
           unsubscribeDb = null;
         }
         remoteReady = false;
+        clearLoginInputs();
         loginModal.style.display = "flex";
         return;
       }
