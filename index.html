@@ -352,6 +352,17 @@
     .print-table th, .print-table td { padding: 8px 10px; border: 1px solid #cbd5e1; }
     .print-total-row td { font-weight: 800; background: #f8fafc; }
 
+    /* Complete hide in Read-Only mode (Zahid / non-owner) */
+    body.gz-readonly .btn-danger,
+    body.gz-readonly .btn-warning,
+    body.gz-readonly #btnClearData,
+    body.gz-readonly #btnClearKhanOpening,
+    body.gz-readonly #btnSyncFirebase,
+    body.gz-readonly label.gz-owner-only,
+    body.gz-readonly .gz-owner-only {
+      display: none !important;
+    }
+
     @media (max-width: 640px) {
       .fuel-row { grid-template-columns: 1fr 1fr; }
       .ledger-split-grid { grid-template-columns: 1fr; }
@@ -383,14 +394,14 @@
     </div>
   </div>
   <div class="header-actions">
-    <label class="btn btn-outline" style="margin:0;">
+    <label class="btn btn-outline gz-owner-only" style="margin:0;">
       Set Logo <input type="file" id="logoFileInput" accept="image/*" hidden />
     </label>
-    <label class="btn btn-outline" style="margin:0;">
+    <label class="btn btn-outline gz-owner-only" style="margin:0;">
       Set Vehicle Photo <input type="file" id="vehiclePhotoInput" accept="image/*" hidden />
     </label>
     <button type="button" class="btn btn-outline" id="btnDownloadBackup">Download JSON Backup</button>
-    <label class="btn btn-outline" style="margin:0;">
+    <label class="btn btn-outline gz-owner-only" style="margin:0;">
       Restore Backup <input type="file" id="restoreFileInput" accept=".json" hidden />
     </label>
   </div>
@@ -522,7 +533,7 @@
         <div class="fuel-box">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <strong>Fuel Stops (Credit Vendors &amp; Cash Pumps)</strong>
-            <button type="button" class="btn btn-outline" id="btnAddFuelRow">+ Add Fuel Stop</button>
+            <button type="button" class="btn btn-outline gz-owner-only" id="btnAddFuelRow">+ Add Fuel Stop</button>
           </div>
           <div id="fuelStopsContainer"></div>
         </div>
@@ -607,7 +618,7 @@
         <div class="fuel-box">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <strong>Fuel Stops (Credit Vendors &amp; Cash Pumps)</strong>
-            <button type="button" class="btn btn-outline" id="btnAddGpFuelRow">+ Add Fuel Stop</button>
+            <button type="button" class="btn btn-outline gz-owner-only" id="btnAddGpFuelRow">+ Add Fuel Stop</button>
           </div>
           <div id="gpFuelStopsContainer"></div>
         </div>
@@ -845,7 +856,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card gz-owner-only">
       <h2>Data Management</h2>
       <button type="button" class="btn btn-danger" id="btnClearData">Clear All Local Data</button>
     </div>
@@ -1296,7 +1307,7 @@
           <td style="font-weight:700; color:var(--primary);">${escapeHtml(formatClientCell(c.cell) || '-')}</td>
           <td>${escapeHtml(c.notes || '-')}</td>
           <td><div style="display:flex; gap:5px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-use-client" data-id="${c.id}" style="padding:5px 9px; font-size:0.78rem;">Use in Trip</button>
+            <button type="button" class="btn btn-primary btn-use-client gz-owner-only" data-id="${c.id}" style="padding:5px 9px; font-size:0.78rem;">Use in Trip</button>
             <button type="button" class="btn btn-warning btn-edit-client" data-id="${c.id}">Edit</button>
             <button type="button" class="btn btn-danger btn-del-client" data-id="${c.id}">Del</button>
           </div></td>
@@ -2628,7 +2639,6 @@
     const app = initializeApp(firebaseConfig);
     auth = getAuth(app);
     db = getDatabase(app);
-    // Require email & password every time (do not save session across refreshes/reopens).
     setPersistence(auth, inMemoryPersistence).catch((err) => {
       console.warn("Persistence error:", err?.message || err);
     });
@@ -2687,6 +2697,8 @@
 
   function applyRoleUiLock(user = auth?.currentUser || null) {
     const canWrite = isOwnerUser(user);
+    document.body.classList.toggle("gz-readonly", Boolean(user) && !canWrite);
+
     if (!user) {
       roleBadge.textContent = "Signed out";
       loginBtn.style.display = "inline-flex";
@@ -2715,8 +2727,9 @@
       ".btn-danger, .btn-warning, #btnClearData, #btnClearKhanOpening, #restoreFileInput"
     ).forEach((el) => {
       el.disabled = !canWrite;
-      el.style.opacity = canWrite ? "" : "0.45";
-      el.style.pointerEvents = canWrite ? "" : "none";
+      el.style.display = canWrite ? "" : "none";
+      el.style.opacity = "";
+      el.style.pointerEvents = "";
     });
   }
 
