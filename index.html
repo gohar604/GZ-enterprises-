@@ -363,6 +363,9 @@
       display: none !important;
     }
 
+    /* Hide Partner Expense Alerts banner for both Owner and Partner */
+    #dashboardExceedBanner { display: none !important; }
+
     @media (max-width: 640px) {
       .fuel-row { grid-template-columns: 1fr 1fr; }
       .ledger-split-grid { grid-template-columns: 1fr; }
@@ -2364,8 +2367,8 @@
 
       const banner = document.getElementById('dashboardExceedBanner');
       if (banner) {
-        banner.style.display = bannerEntries.length ? 'block' : 'none';
-        banner.innerHTML = bannerEntries.length ? `<strong>Partner Expense Alerts:</strong> ${bannerEntries.join(' | ')}` : '';
+        banner.style.display = 'none';
+        banner.innerHTML = '';
       }
 
       renderLedgerTable(document.querySelector('#khanEntLedgerTable tbody'), document.getElementById('khanEntTotalCredit'), document.getElementById('khanEntTotalDebit'), document.getElementById('khanEntNetBalance'), khanEntLedgerRows, 'No Khan ENT Account ledger entries found');
