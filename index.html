@@ -21,75 +21,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); line-height: 1.5; }
 
-    /* Firebase Login Overlay */
-    #firebaseLoginOverlay {
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(135deg, #093256, #0f4c81);
-      z-index: 10000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .login-card {
-      background: #ffffff;
-      width: 100%;
-      max-width: 400px;
-      border-radius: 14px;
-      padding: 28px 24px;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
-      text-align: center;
-    }
-    .login-card h2 { color: var(--primary-dark); font-size: 1.35rem; margin-bottom: 6px; }
-    .login-card p { font-size: 0.85rem; color: var(--muted); margin-bottom: 20px; }
-    .login-card .form-group { text-align: left; margin-bottom: 14px; }
-    .login-error {
-      display: none;
-      background: #fef2f2;
-      color: #b91c1c;
-      border: 1px solid #fca5a5;
-      border-radius: 6px;
-      padding: 8px 10px;
-      font-size: 0.82rem;
-      margin-bottom: 12px;
-      text-align: left;
-    }
-    .user-status-pill {
-      background: rgba(255,255,255,0.16);
-      border: 1px solid rgba(255,255,255,0.35);
-      color: #fff;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
-    }
-
-    /* Read-Only Mode for Partner Account */
-    body.gz-readonly button[type="submit"],
-    body.gz-readonly .btn-edit-trip,
-    body.gz-readonly .btn-del-trip,
-    body.gz-readonly .btn-edit-client,
-    body.gz-readonly .btn-del-client,
-    body.gz-readonly .btn-del-gp,
-    body.gz-readonly .btn-del-exp,
-    body.gz-readonly .btn-del-tpr,
-    body.gz-readonly .btn-del-vf,
-    body.gz-readonly .btn-del-ep,
-    body.gz-readonly .btn-del-pp,
-    body.gz-readonly #btnClearData,
-    body.gz-readonly #btnClearKhanOpening,
-    body.gz-readonly #btnCreditGoharReceipt,
-    body.gz-readonly #btnAddFuelRow,
-    body.gz-readonly #btnAddGpFuelRow,
-    body.gz-readonly .btn-remove-fuel,
-    body.gz-readonly #restoreFileInput,
-    body.gz-readonly #logoFileInput,
-    body.gz-readonly #vehiclePhotoInput,
-    body.gz-readonly .owner-only-label {
-      display: none !important;
-    }
-
     header {
       background: linear-gradient(135deg, var(--primary), var(--primary-dark));
       color: #fff;
@@ -429,7 +360,7 @@
     }
 
     @media print {
-      body > header, body > nav, body > .container, #rideCompleteModal, #preRideModal, #firebaseLoginOverlay, .print-toolbar { display: none !important; }
+      body > header, body > nav, body > .container, #rideCompleteModal, #preRideModal, .print-toolbar { display: none !important; }
       #printStatementView, #printStatementView.open {
         display: block !important;
         position: static !important;
@@ -442,26 +373,6 @@
 </head>
 <body>
 
-<!-- FIREBASE LOGIN SCREEN -->
-<div id="firebaseLoginOverlay">
-  <div class="login-card">
-    <h2>GZ Enterprises</h2>
-    <p>Sign in with your authorized email to access Fleet &amp; Trip Accounting (Owner: Full Access | Partner: Read-Only).</p>
-    <div id="loginErrorMsg" class="login-error"></div>
-    <form id="firebaseLoginForm">
-      <div class="form-group">
-        <label>Email Address</label>
-        <input type="email" id="loginEmail" placeholder="Gohar@gzenterprises.com" required />
-      </div>
-      <div class="form-group">
-        <label>Password</label>
-        <input type="password" id="loginPassword" placeholder="Enter your password" required />
-      </div>
-      <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:10px; font-size:0.95rem;">Sign In</button>
-    </form>
-  </div>
-</div>
-
 <header>
   <div class="brand-wrap">
     <div class="header-logo-box" id="headerLogoPreview"></div>
@@ -472,16 +383,14 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="user-status-pill" id="userStatusPill">Checking login...</span>
-    <button type="button" class="btn btn-danger" id="btnFirebaseLogout" style="padding:7px 12px;">Logout</button>
-    <label class="btn btn-outline owner-only-label" style="margin:0;">
+    <label class="btn btn-outline" style="margin:0;">
       Set Logo <input type="file" id="logoFileInput" accept="image/*" hidden />
     </label>
-    <label class="btn btn-outline owner-only-label" style="margin:0;">
+    <label class="btn btn-outline" style="margin:0;">
       Set Vehicle Photo <input type="file" id="vehiclePhotoInput" accept="image/*" hidden />
     </label>
     <button type="button" class="btn btn-outline" id="btnDownloadBackup">Download JSON Backup</button>
-    <label class="btn btn-outline owner-only-label" style="margin:0;">
+    <label class="btn btn-outline" style="margin:0;">
       Restore Backup <input type="file" id="restoreFileInput" accept=".json" hidden />
     </label>
   </div>
@@ -499,6 +408,7 @@
   <button type="button" data-tab="ledger">Ledger</button>
   <button type="button" data-tab="partners">Partners</button>
 </nav>
+
 <div class="container">
   <div class="filter-bar">
     <strong>Filter Period:</strong>
@@ -1002,28 +912,9 @@
     <div id="printStatementBody"></div>
   </div>
 </div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
 <script>
   (function () {
-    const OWNER_EMAIL = 'gohar@gzenterprises.com';
-    const firebaseConfig = {
-      apiKey: "AIzaSyAT0ZueJ9VOnW5-15dQXA4aXA98362b238",
-      authDomain: "gz-enterprises.firebaseapp.com",
-      databaseURL: "https://gz-enterprises-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "gz-enterprises",
-      storageBucket: "gz-enterprises.firebasestorage.app",
-      messagingSenderId: "154431661376",
-      appId: "1:154431661376:web:23b3b4c177d730d63c06a5",
-      measurementId: "G-D0CHRR5H3Y"
-    };
-
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-    const db = firebase.database();
-
     let memoryFallback = {
       trips: [], clients: [], expenses: [], thirdPartyReceipts: [],
       vendorFuel: [], guestPersonal: [], emergencyProfit: [],
@@ -1047,143 +938,6 @@
     };
     let activeCompletionTrip = null;
     let activeVoucherText = '';
-    let isOwnerUser = false;
-    let isApplyingCloudSnapshot = false;
-    let dbRef = null;
-
-    function normalizePriorReceipts(parsed) {
-      if (Array.isArray(parsed.partnerPriorReceipts)) return parsed.partnerPriorReceipts;
-      if (parsed.partnerPrior && typeof parsed.partnerPrior === 'object' && (Number(parsed.partnerPrior.amount) || 0) > 0) {
-        return [{
-          id: Date.now(),
-          date: parsed.partnerPrior.date || getTodayISO(),
-          partner: parsed.partnerPrior.partner || 'Gohar Ali Khan',
-          amount: Number(parsed.partnerPrior.amount) || 0,
-          deductKhanEnt: parsed.partnerPrior.deductKhanEnt === 'yes' ? 'yes' : 'no',
-          desc: parsed.partnerPrior.desc || 'Prior amount received'
-        }];
-      }
-      return [];
-    }
-
-    function normalizeAppData(parsed) {
-      if (!parsed || typeof parsed !== 'object') {
-        return {
-          trips: [], clients: [], expenses: [], thirdPartyReceipts: [],
-          vendorFuel: [], guestPersonal: [], emergencyProfit: [],
-          khanEntOpening: null, partnerPriorReceipts: []
-        };
-      }
-      return {
-        trips: Array.isArray(parsed.trips) ? parsed.trips : [],
-        clients: Array.isArray(parsed.clients) ? parsed.clients : [],
-        expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
-        thirdPartyReceipts: Array.isArray(parsed.thirdPartyReceipts) ? parsed.thirdPartyReceipts : [],
-        vendorFuel: Array.isArray(parsed.vendorFuel) ? parsed.vendorFuel : [],
-        guestPersonal: Array.isArray(parsed.guestPersonal) ? parsed.guestPersonal : [],
-        emergencyProfit: Array.isArray(parsed.emergencyProfit) ? parsed.emergencyProfit : [],
-        khanEntOpening: parsed.khanEntOpening && typeof parsed.khanEntOpening === 'object' ? parsed.khanEntOpening : null,
-        partnerPriorReceipts: normalizePriorReceipts(parsed)
-      };
-    }
-
-    function loadData() {
-      try {
-        const raw = window.localStorage ? window.localStorage.getItem('gz_fleet_data') : null;
-        if (raw) return normalizeAppData(JSON.parse(raw));
-      } catch (err) {}
-      return memoryFallback;
-    }
-
-    let appData = loadData();
-
-    function saveData(options = {}) {
-      memoryFallback = appData;
-      try {
-        if (window.localStorage) window.localStorage.setItem('gz_fleet_data', JSON.stringify(appData));
-      } catch (err) {}
-
-      if (!isApplyingCloudSnapshot && options.syncCloud !== false && dbRef && auth.currentUser && isOwnerUser) {
-        dbRef.set(appData).catch(err => console.error('Firebase sync error:', err));
-      }
-      safeRenderAll();
-    }
-
-    function applyAuthRoleUI(user) {
-      const overlay = document.getElementById('firebaseLoginOverlay');
-      const pill = document.getElementById('userStatusPill');
-      if (!user) {
-        isOwnerUser = false;
-        document.body.classList.remove('gz-readonly');
-        if (pill) pill.textContent = 'Signed out';
-        if (overlay) overlay.style.display = 'flex';
-        return;
-      }
-      const email = String(user.email || '').trim();
-      isOwnerUser = email.toLowerCase() === OWNER_EMAIL.toLowerCase();
-      document.body.classList.toggle('gz-readonly', !isOwnerUser);
-      if (pill) {
-        pill.textContent = isOwnerUser
-          ? `Owner: ${email} (Full Access)`
-          : `Partner: ${email} (Read-Only)`;
-      }
-      if (overlay) overlay.style.display = 'none';
-    }
-
-    document.getElementById('firebaseLoginForm')?.addEventListener('submit', function (e) {
-      e.preventDefault();
-      const email = (document.getElementById('loginEmail')?.value || '').trim();
-      const password = document.getElementById('loginPassword')?.value || '';
-      const errEl = document.getElementById('loginErrorMsg');
-      const submitBtn = e.target.querySelector('button[type="submit"]');
-      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Signing in...'; }
-
-      auth.signInWithEmailAndPassword(email, password)
-        .then(cred => {
-          applyAuthRoleUI(cred.user);
-        })
-        .catch(err => {
-          const code = err && err.code ? err.code : '';
-          const msg = err && err.message ? err.message : 'Sign-in failed.';
-          if (errEl) {
-            errEl.textContent = code ? `[${code}] ${msg}` : msg;
-            errEl.style.display = 'block';
-          }
-        })
-        .finally(() => {
-          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Sign In'; }
-        });
-    });
-
-    document.getElementById('btnFirebaseLogout')?.addEventListener('click', function () {
-      auth.signOut().catch(() => {});
-    });
-
-    function startRealtimeSync(user) {
-      if (dbRef) { dbRef.off(); dbRef = null; }
-      if (!user) return;
-      dbRef = db.ref('gz_enterprises/fleet_data');
-      dbRef.on('value', snapshot => {
-        const val = snapshot.val();
-        isApplyingCloudSnapshot = true;
-        if (val && typeof val === 'object') {
-          appData = normalizeAppData(val);
-          try { if (window.localStorage) window.localStorage.setItem('gz_fleet_data', JSON.stringify(appData)); } catch (e) {}
-        } else if (isOwnerUser) {
-          dbRef.set(appData).catch(() => {});
-        }
-        isApplyingCloudSnapshot = false;
-        safeRenderAll();
-      }, err => {
-        console.error('Realtime DB listener error:', err);
-      });
-    }
-
-    auth.onAuthStateChanged(user => {
-      applyAuthRoleUI(user);
-      startRealtimeSync(user);
-    });
 
     function formatDisplayDate(isoStr) {
       const s = String(isoStr || '').trim();
@@ -1402,6 +1156,54 @@
         ${photoBlock}
       `);
     });
+
+    function normalizePriorReceipts(parsed) {
+      if (Array.isArray(parsed.partnerPriorReceipts)) return parsed.partnerPriorReceipts;
+      if (parsed.partnerPrior && typeof parsed.partnerPrior === 'object' && (Number(parsed.partnerPrior.amount) || 0) > 0) {
+        return [{
+          id: Date.now(),
+          date: parsed.partnerPrior.date || getTodayISO(),
+          partner: parsed.partnerPrior.partner || 'Gohar Ali Khan',
+          amount: Number(parsed.partnerPrior.amount) || 0,
+          deductKhanEnt: parsed.partnerPrior.deductKhanEnt === 'yes' ? 'yes' : 'no',
+          desc: parsed.partnerPrior.desc || 'Prior amount received'
+        }];
+      }
+      return [];
+    }
+
+    function loadData() {
+      try {
+        const raw = window.localStorage ? window.localStorage.getItem('gz_fleet_data') : null;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            return {
+              trips: Array.isArray(parsed.trips) ? parsed.trips : [],
+              clients: Array.isArray(parsed.clients) ? parsed.clients : [],
+              expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+              thirdPartyReceipts: Array.isArray(parsed.thirdPartyReceipts) ? parsed.thirdPartyReceipts : [],
+              vendorFuel: Array.isArray(parsed.vendorFuel) ? parsed.vendorFuel : [],
+              guestPersonal: Array.isArray(parsed.guestPersonal) ? parsed.guestPersonal : [],
+              emergencyProfit: Array.isArray(parsed.emergencyProfit) ? parsed.emergencyProfit : [],
+              khanEntOpening: parsed.khanEntOpening && typeof parsed.khanEntOpening === 'object' ? parsed.khanEntOpening : null,
+              partnerPriorReceipts: normalizePriorReceipts(parsed)
+            };
+          }
+        }
+      } catch (err) {}
+      return memoryFallback;
+    }
+
+    let appData = loadData();
+
+    function saveData() {
+      memoryFallback = appData;
+      try {
+        if (window.localStorage) window.localStorage.setItem('gz_fleet_data', JSON.stringify(appData));
+      } catch (err) {}
+      safeRenderAll();
+    }
 
     function getTodayISO() {
       const now = new Date();
@@ -2685,7 +2487,14 @@
         try {
           const parsed = JSON.parse(evt.target.result);
           if (parsed && Array.isArray(parsed.trips) && Array.isArray(parsed.expenses)) {
-            appData = normalizeAppData(parsed);
+            appData = {
+              trips: parsed.trips, clients: Array.isArray(parsed.clients) ? parsed.clients : [], expenses: parsed.expenses,
+              thirdPartyReceipts: Array.isArray(parsed.thirdPartyReceipts) ? parsed.thirdPartyReceipts : [],
+              vendorFuel: Array.isArray(parsed.vendorFuel) ? parsed.vendorFuel : [], guestPersonal: Array.isArray(parsed.guestPersonal) ? parsed.guestPersonal : [],
+              emergencyProfit: Array.isArray(parsed.emergencyProfit) ? parsed.emergencyProfit : [],
+              khanEntOpening: parsed.khanEntOpening && typeof parsed.khanEntOpening === 'object' ? parsed.khanEntOpening : null,
+              partnerPriorReceipts: normalizePriorReceipts(parsed)
+            };
             saveData(); populateKhanOpeningForm(); populatePartnerPriorForm(); alert('Backup restored successfully!');
           } else alert('Invalid backup file format.');
         } catch (err) { alert('Error reading backup file.'); }
@@ -2720,6 +2529,192 @@
 
     renderHeaderLogo(); populateKhanOpeningForm(); populatePartnerPriorForm(); updateExpenseExceedPreview(); safeRenderAll();
   })();
+</script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAT0ZueJ9VOnW5-15dQXA4aXA98362b238",
+    authDomain: "gz-enterprises.firebaseapp.com",
+    databaseURL: "https://gz-enterprises-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "gz-enterprises",
+    storageBucket: "gz-enterprises.firebasestorage.app",
+    messagingSenderId: "154431661376",
+    appId: "1:154431661376:web:23b3b4c177d730d63c06a5",
+    measurementId: "G-D0CHRR5H3Y"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+  const DB_PATH = "gzEnterprises";
+
+  const EMPTY_DATA = {
+    trips: [], clients: [], expenses: [], thirdPartyReceipts: [],
+    vendorFuel: [], guestPersonal: [], emergencyProfit: [],
+    khanEntOpening: null, partnerPriorReceipts: []
+  };
+
+  function toArray(val) {
+    if (Array.isArray(val)) return val.filter(Boolean);
+    if (val && typeof val === "object") return Object.values(val).filter(Boolean);
+    return [];
+  }
+
+  function normalizeFromFirebase(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    return {
+      trips: toArray(raw.trips),
+      clients: toArray(raw.clients),
+      expenses: toArray(raw.expenses),
+      thirdPartyReceipts: toArray(raw.thirdPartyReceipts),
+      vendorFuel: toArray(raw.vendorFuel),
+      guestPersonal: toArray(raw.guestPersonal),
+      emergencyProfit: toArray(raw.emergencyProfit),
+      khanEntOpening: raw.khanEntOpening && typeof raw.khanEntOpening === "object" ? raw.khanEntOpening : null,
+      partnerPriorReceipts: toArray(raw.partnerPriorReceipts)
+    };
+  }
+
+  function getLocalData() {
+    try {
+      const raw = localStorage.getItem("gz_fleet_data");
+      return raw ? (normalizeFromFirebase(JSON.parse(raw)) || { ...EMPTY_DATA }) : { ...EMPTY_DATA };
+    } catch {
+      return { ...EMPTY_DATA };
+    }
+  }
+
+  function withTimeout(promise, label, ms = 12000) {
+    return Promise.race([
+      promise,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error(`${label} timed out after ${ms / 1000}s`)), ms)
+      )
+    ]);
+  }
+
+  const headerActions = document.querySelector(".header-actions");
+  const syncBtn = document.createElement("button");
+  syncBtn.type = "button";
+  syncBtn.className = "btn btn-success";
+  syncBtn.id = "btnSyncFirebase";
+  syncBtn.textContent = "Sync to Firebase";
+  headerActions?.appendChild(syncBtn);
+
+  let isApplyingRemote = false;
+  let remoteReady = false;
+  let restIdToken = null;
+
+  async function signInAnonymousRest() {
+    const url = `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${encodeURIComponent(firebaseConfig.apiKey)}`;
+    const res = await withTimeout(
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ returnSecureToken: true })
+      }),
+      "REST anonymous sign-in",
+      12000
+    );
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json?.error?.message || `HTTP ${res.status}`);
+    }
+    return json.idToken;
+  }
+
+  async function pushLocalToFirebase(showAlert = false) {
+    const data = getLocalData();
+    const token = auth.currentUser
+      ? await withTimeout(auth.currentUser.getIdToken(), "Auth token", 10000)
+      : restIdToken;
+    if (!token) throw new Error("Not signed in yet — wait 2 seconds and try again.");
+
+    const url = `${firebaseConfig.databaseURL}/${DB_PATH}.json?auth=${encodeURIComponent(token)}`;
+    const res = await withTimeout(
+      fetch(url, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      }),
+      "Realtime DB write",
+      12000
+    );
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`HTTP ${res.status}: ${errText}`);
+    }
+
+    if (showAlert) alert("Synced local data to Firebase Realtime Database!");
+  }
+
+  syncBtn.addEventListener("click", async () => {
+    try {
+      syncBtn.disabled = true;
+      syncBtn.textContent = "Auth...";
+
+      if (!auth.currentUser && !restIdToken) {
+        try {
+          await withTimeout(signInAnonymously(auth), "Anonymous sign-in", 5000);
+        } catch {
+          restIdToken = await signInAnonymousRest();
+        }
+      }
+
+      syncBtn.textContent = "Syncing...";
+      await pushLocalToFirebase(true);
+    } catch (err) {
+      const code = err?.code ? ` [${err.code}]` : "";
+      alert("Firebase sync failed" + code + ": " + (err?.message || err));
+    } finally {
+      syncBtn.disabled = false;
+      syncBtn.textContent = "Sync to Firebase";
+    }
+  });
+
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function (key, value) {
+    origSetItem(key, value);
+    if (key === "gz_fleet_data" && !isApplyingRemote && remoteReady && (auth.currentUser || restIdToken)) {
+      pushLocalToFirebase(false).catch(() => {});
+    }
+  };
+
+  function startRealtimeSync() {
+    const dataRef = ref(db, DB_PATH);
+    onValue(dataRef, (snap) => {
+      const remote = normalizeFromFirebase(snap.val());
+      if (remote) {
+        const currentRaw = localStorage.getItem("gz_fleet_data");
+        const nextRaw = JSON.stringify(remote);
+        isApplyingRemote = true;
+        origSetItem("gz_fleet_data", nextRaw);
+        isApplyingRemote = false;
+        remoteReady = true;
+        if (!window.__gzRemoteHydrated && currentRaw !== nextRaw) {
+          window.__gzRemoteHydrated = true;
+          location.reload();
+        }
+      } else {
+        remoteReady = true;
+      }
+    }, () => {
+      remoteReady = true;
+    });
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) startRealtimeSync();
+  });
+
+  signInAnonymously(auth).catch((err) => {
+    console.warn("Anonymous auth error:", err?.message || err);
+  });
 </script>
 </body>
 </html>
