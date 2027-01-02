@@ -576,7 +576,7 @@
           <div class="form-group"><label>Voucher / Notes</label><input type="text" id="tNotes" placeholder="Voucher # or remarks" /></div>
         </div>
 
-        <!-- SIGNED DOCUMENT PHOTO (OPTION A — COMPRESSED BASE64) -->
+        <!-- SIGNED DOCUMENT PHOTO (UPLOAD PHOTO + CAMERA) -->
         <div class="signed-doc-box">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
@@ -585,8 +585,12 @@
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <label class="btn btn-outline gz-owner-only" style="margin:0; cursor:pointer;">
-                Take / Upload Photo
-                <input type="file" id="tSignedDocInput" accept="image/*" capture="environment" hidden />
+                Upload Photo
+                <input type="file" id="tSignedDocUploadInput" accept="image/*" hidden />
+              </label>
+              <label class="btn btn-primary gz-owner-only" style="margin:0; cursor:pointer;">
+                Camera
+                <input type="file" id="tSignedDocCameraInput" accept="image/*" capture="environment" hidden />
               </label>
               <button type="button" class="btn btn-danger gz-owner-only" id="btnRemoveSignedDoc" style="display:none;">Remove Photo</button>
             </div>
@@ -1090,7 +1094,7 @@
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // ---- SIGNED DOCUMENT COMPRESSION & PREVIEW (OPTION A) ----
+    // ---- SIGNED DOCUMENT COMPRESSION & PREVIEW (UPLOAD PHOTO + CAMERA) ----
     function compressSignedDocImage(file, maxWidth = 1000, quality = 0.65) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -1136,7 +1140,7 @@
       }
     }
 
-    document.getElementById('tSignedDocInput')?.addEventListener('change', async function (e) {
+    async function handleSignedDocFileChange(e) {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
@@ -1146,7 +1150,10 @@
         alert(err?.message || 'Error processing signed document photo.');
       }
       e.target.value = '';
-    });
+    }
+
+    document.getElementById('tSignedDocUploadInput')?.addEventListener('change', handleSignedDocFileChange);
+    document.getElementById('tSignedDocCameraInput')?.addEventListener('change', handleSignedDocFileChange);
 
     document.getElementById('btnRemoveSignedDoc')?.addEventListener('click', function () {
       currentTripSignedDoc = '';
